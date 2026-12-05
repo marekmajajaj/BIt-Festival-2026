@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+// 4 rodzaje zasobów – zmień nazwy na swoje
+public enum ResourceType
+{
+    Fire = 0,
+    Water = 1,
+    Earth = 2,
+    Lightning = 3
+}
+
+// Sterowanie:
+//   1-4        – dodaj zasób do czaru (można powtarzać ten sam, maks. 6 łącznie)
+//   Backspace  – usuń ostatnio dodany zasób
+//   C          – wyczyść wybór
+//   Spacja     – rzuć czar (wymaga min. 1 zasobu) w stronę kursora myszy
+public class SpellCaster : MonoBehaviour
+{
+    public const int ResourceTypeCount = 4;
+
+    [Header("Zasady")]
+    [SerializeField] private int minResourcesPerSpell = 1;
+    [SerializeField] private int maxResourcesPerSpell = 6;
+    [SerializeField] private float cooldown = 0.3f;
+
+    [Header("Zapas zasobów gracza")]
+    [Tooltip("Wyłącz, jeśli zasoby mają być nieskończone")]
+    [SerializeField] private bool useStock = true;
+    [SerializeField] private int[] stock = { 20, 20, 20, 20 };
+
+    [Header("Pocisk")]
+    [SerializeField] private SpellProjectile projectilePrefab;
+    [SerializeField] private float spawnDistance = 0.7f;
+
+    [Header("Celowanie myszką")]
+    [Tooltip("Strzałka pokazująca kierunek celowania (najlepiej obiekt-dziecko gracza)")]
+    [SerializeField] private Transform aimArrow;
+    [Tooltip("Jak daleko od środka postaci stoi strzałka")]
+    [SerializeField] private float arrowDistance = 0.8f;
+    [Tooltip("Korekta obrotu, jeśli grafika strzałki nie wskazuje w prawo (np. wskazuje w górę = -90)")]
+    [SerializeField] private float arrowAngleOffset = 0f;
+    [SerializeField] private Camera cam;
+
+    [Header("Debug")]
+    [SerializeField] private bool showDebugGui = true;
+
+    private readonly List<ResourceType> selected = new List<ResourceType>();
+    private Collider2D ownCollider;
+    private float nextCastTime;
+
+    // Aktualny kierunek od postaci do kursora
+    public Vector2 AimDirection { get; private set; } = Vector2.right;
+
+    // Do podpięcia UI
+    public IReadOnlyList<ResourceType> Selected => selected;
+    public event Action OnSelectionChanged;
+    public event Action<int[]> OnSpellCast; // przekazuje ilość każdego zasobu w czarze
+
+    private void Awake()
+    {
+        ownCollider = GetComponent<Collider2D>();
+        if (cam == null) cam = Camera.main;
+    }
+
+    private void Update()
+    {
+        UpdateAim();
+
+        for (int i = 0; i < ResourceTypeCount; i++)
+        {
+            if (ResourceKeyPressed(i))
+                TryAddResource((ResourceType)i);
+        }
+
+        if (RemoveKeyPressed()) RemoveLastResource();
+        if (ClearKeyPressed()) ClearSelection();
+        if (CastKeyPressed()) TryCast();
+    }
+
+    // ---------- Celowanie ----------
+
+    private void UpdateAim()
+    {
+        if (cam == null) return;
+
+        Vector3 mouseScreen = GetMouseScreenPosition();
+        // z = odległość od kamery do płaszczyzny gry (ważne przy kamerze perspektywicznej)
+        mouseScreen.z = transform.position.z - cam.transform.position.z;
+        Vector2 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
+
+        Vector2 toMouse = mouseWorld - (Vector2)transform.position;
+        if (toMouse.sqrMagnitude > 0.0001f)
+            AimDirection = toMouse.normalized;
+
+        if (aimArrow != null)
+        {
+            aimArrow.position = (Vector2)transform.position + AimDirection * arrowDistance;
+            float angle = Mathf.Atan2(AimDirection.y, AimDirection.x) * Mathf.Rad2Deg;
+            aimArrow.rotation = Quaternion.Euler(0, 0, angle + arrowAngleOffset);
+        }
+    }
+
+    // ---------- Wybór zasobów ----------
+
+    public bool TryAddResource(ResourceType type)
+    {
+        if (selected.Count >= maxResourcesPerSpell)
+        {
+            Debug.Log($"Maksymalnie {maxResourcesPerSpell} zasobów na czar.");
+            return false;
+        }
+
+        // Nie można wybrać więcej niż gracz ma
+        if (useStock && CountSelected(type) >= stock[(int)type])
+        {
+            Debug.Log($"Brak zasobu: {type}");
+            return false;
+        }
+
+        selected.Add(type);
+        OnSelectionChanged?.Invoke();
+        return true;
+    }
+
+    public void RemoveLastResource()
+    {
+        if (selected.Count == 0) return;
+        selected.RemoveAt(selected.Count - 1);
+        OnSelectionChanged?.Invoke();
+    }
+
+    public void ClearSelection()
+    {
+        if (selected.Count == 0) return;
+        selected.Clear();
+        OnSelectionChanged?.Invoke();
+    }
+
+    private int CountSelected(ResourceType type)
+    {
+        int count = 0;
+        foreach (var r in selected)
+            if (r == type) count++;
+        return count;
+    }
+
+    // ---------- Rzucanie ----------
+
+    public bool TryCast()
+    {
+        if (selected.Count < minResourcesPerSpell)
+        {
+            Debug.Log("Wybierz przynajmniej 1 zasób (klawisze 1-4).");
+            return false;
+        }
+
+        if (Time.time < nextCastTime)
+            return false;
+
+        // Policz ile jest każdego zasobu, np. {2, 0, 1, 0} = 2x Fire + 1x Earth
+        int[] counts = new int[ResourceTypeCount];
+        foreach (var r in selected)
+            counts[(int)r]++;
+
+        if (useStock)
+            for (int i = 0; i < ResourceTypeCount; i++)
+                stock[i] -= counts[i];
+
+        Cast(counts);
+
+        selected.Clear();
+        nextCastTime = Time.time + cooldown;
+        OnSelectionChanged?.Invoke();
+        OnSpellCast?.Invoke(counts);
+        return true;
+    }
+
+    private void Cast(int[] counts)
+    {
+        Vector2 dir = AimDirection;
+
+        if (projectilePrefab == null)
+        {
+            Debug.Log($"Czar rzucony: {Describe(counts)} (brak prefaba pocisku)");
+            return;
+        }
+
+        Vector2 spawnPos = (Vector2)transform.position + dir * spawnDistance;
+        SpellProjectile proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
+        proj.Init(dir, counts, ownCollider);
+    }
+
+    public static string Describe(int[] counts)
+    {
+        var parts = new List<string>();
+        for (int i = 0; i < counts.Length; i++)
+            if (counts[i] > 0) parts.Add($"{counts[i]}x {(ResourceType)i}");
+        return string.Join(" + ", parts);
+    }
+
+    public int GetStock(ResourceType type) => stock[(int)type];
+
+    public void AddStock(ResourceType type, int amount) => stock[(int)type] += amount;
+
+    // ---------- Wejście (stary i nowy Input System) ----------
+
+#if ENABLE_INPUT_SYSTEM
+    private static readonly Key[] resourceKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
+
+    private static bool Down(Key key)
+    {
+        var kb = Keyboard.current;
+        return kb != null && kb[key].wasPressedThisFrame;
+    }
+
+    private bool ResourceKeyPressed(int i) => Down(resourceKeys[i]);
+    private bool RemoveKeyPressed() => Down(Key.Backspace);
+    private bool ClearKeyPressed() => Down(Key.C);
+    private bool CastKeyPressed() => Down(Key.Space);
+
+    private static Vector3 GetMouseScreenPosition()
+    {
+        var mouse = Mouse.current;
+        return mouse != null ? (Vector3)mouse.position.ReadValue() : Vector3.zero;
+    }
+#else
+    private bool ResourceKeyPressed(int i) => Input.GetKeyDown(KeyCode.Alpha1 + i);
+    private bool RemoveKeyPressed() => Input.GetKeyDown(KeyCode.Backspace);
+    private bool ClearKeyPressed() => Input.GetKeyDown(KeyCode.C);
+    private bool CastKeyPressed() => Input.GetKeyDown(KeyCode.Space);
+
+    private static Vector3 GetMouseScreenPosition() => Input.mousePosition;
+#endif
+
+    // ---------- Podgląd na ekranie do testów ----------
+
+    private void OnGUI()
+    {
+        if (!showDebugGui) return;
+
+        string sel = selected.Count == 0 ? "(nic)" : string.Join(", ", selected);
+        GUI.Label(new Rect(10, 10, 600, 20), $"Wybrane ({selected.Count}/{maxResourcesPerSpell}): {sel}");
+
+        if (useStock)
+        {
+            string s = "";
+            for (int i = 0; i < ResourceTypeCount; i++)
+                s += $"[{i + 1}] {(ResourceType)i}: {stock[i]}   ";
+            GUI.Label(new Rect(10, 30, 600, 20), s);
+        }
+    }
+}
