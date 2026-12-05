@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 //   1-4        – dodaj zasób do czaru (można powtarzać ten sam, maks. 6 łącznie)
 //   Backspace  – usuń ostatnio dodany zasób
 //   C          – wyczyść wybór
-//   Spacja     – rzuć czar (wymaga min. 1 zasobu) w stronę kursora myszy
+//   LPM        – rzuć czar (wymaga min. 1 zasobu) w stronę kursora myszy
 public class SpellCaster : MonoBehaviour
 {
     public const int ResourceTypeCount = 4;
@@ -39,13 +39,18 @@ public class SpellCaster : MonoBehaviour
 
     [Header("Spells")]
     [SerializeField] private SpellDatabase spellDatabase;
+    [Header("Dźwięki wyboru zasobów (klawisze 1-4)")]
+    [Tooltip("Element 0 = klawisz 1, element 1 = klawisz 2 itd.")]
+    [SerializeField] private AudioClip[] resourceSelectSounds = new AudioClip[ResourceTypeCount];
+    [Range(0f, 1f)]
+    [SerializeField] private float selectVolume = 0.8f;    [Header("Debug")]
 
-    [Header("Debug")]
     [SerializeField] private bool showDebugGui = true;
 
     private readonly List<SpellElement> selected = new List<SpellElement>();
     private Collider2D ownCollider;
     private float nextCastTime;
+    private AudioSource sfxSource;
 
     // Aktualny kierunek od postaci do kursora
     public Vector2 AimDirection { get; private set; } = Vector2.right;
@@ -60,10 +65,19 @@ public class SpellCaster : MonoBehaviour
         spellDatabase.GenerateTree();
         ownCollider = GetComponent<Collider2D>();
         if (cam == null) cam = Camera.main;
+
+        // Osobny AudioSource na efekty (nie koliduje z dźwiękiem kroków)
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+        sfxSource.loop = false;
+        sfxSource.spatialBlend = 0f;
     }
 
     private void Update()
     {
+        // Gra zatrzymana (przegrana / wygrana) – brak sterowania
+        if (Time.timeScale <= 0f) return;
+
         UpdateAim();
 
         for (int i = 0; i < ResourceTypeCount; i++)
@@ -118,8 +132,19 @@ public class SpellCaster : MonoBehaviour
         }
 
         selected.Add(type);
+        PlaySelectSound((int)type);
         OnSelectionChanged?.Invoke();
         return true;
+    }
+
+    private void PlaySelectSound(int index)
+    {
+        if (sfxSource == null || resourceSelectSounds == null) return;
+        if (index < 0 || index >= resourceSelectSounds.Length) return;
+
+        AudioClip clip = resourceSelectSounds[index];
+        if (clip != null)
+            sfxSource.PlayOneShot(clip, selectVolume);
     }
 
     public void RemoveLastResource()
@@ -256,7 +281,11 @@ public class SpellCaster : MonoBehaviour
     private bool ResourceKeyPressed(int i) => Down(resourceKeys[i]);
     private bool RemoveKeyPressed() => Down(Key.Backspace);
     private bool ClearKeyPressed() => Down(Key.C);
-    private bool CastKeyPressed() => Down(Key.Space);
+    private bool CastKeyPressed()
+    {
+        var mouse = Mouse.current;
+        return mouse != null && mouse.leftButton.wasPressedThisFrame;
+    }
 
     private static Vector3 GetMouseScreenPosition()
     {
@@ -267,7 +296,7 @@ public class SpellCaster : MonoBehaviour
     private bool ResourceKeyPressed(int i) => Input.GetKeyDown(KeyCode.Alpha1 + i);
     private bool RemoveKeyPressed() => Input.GetKeyDown(KeyCode.Backspace);
     private bool ClearKeyPressed() => Input.GetKeyDown(KeyCode.C);
-    private bool CastKeyPressed() => Input.GetKeyDown(KeyCode.Space);
+    private bool CastKeyPressed() => Input.GetMouseButtonDown(0); // 0 = lewy przycisk myszy
 
     private static Vector3 GetMouseScreenPosition() => Input.mousePosition;
 #endif
