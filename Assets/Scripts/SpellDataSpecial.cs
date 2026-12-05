@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEditor;
 
 [CreateAssetMenu(
     fileName = "NewSpellSpecial",
@@ -7,8 +6,11 @@ using UnityEditor;
 )]
 public class SpellDataSpecial : SpellData
 {
-    [Header("Movement Script")]
-    public MonoScript entity;
+    // Zamiast MonoScript (działa tylko w edytorze, w buildzie gra się nie zbuduje):
+    // prefab z podpiętym skryptem ruchu. Przy rzucie SpellCaster go tworzy.
+    [Header("Movement Prefab")]
+    [Tooltip("Prefab z komponentem ze skryptem ruchu tego czaru")]
+    public GameObject entityPrefab;
 
     private void OnEnable()
     {

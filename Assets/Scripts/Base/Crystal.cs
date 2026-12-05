@@ -16,6 +16,7 @@ public class Crystal : MonoBehaviour
 
     public event Action<float, float> OnHealthChanged; // (aktualne HP, max HP) – do paska życia
     public event Action OnCrystalDestroyed;            // tu podepniesz ekran końca gry
+    public event Action<float> OnDamaged;              // każde trafienie (ilość obrażeń)
 
     private void Awake()
     {
@@ -27,6 +28,7 @@ public class Crystal : MonoBehaviour
         if (IsDestroyed) return;
 
         Health = Mathf.Max(0f, Health - amount);
+        OnDamaged?.Invoke(amount);
         OnHealthChanged?.Invoke(Health, maxHealth);
 
         if (Health <= 0f)

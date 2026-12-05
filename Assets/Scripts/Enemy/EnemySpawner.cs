@@ -4,11 +4,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-// System rund. Wszystko ustawiasz w Inspectorze.
+// System rund + spawn przeciwników w grupach na obwodzie prostokąta (z FlowField)
+// trochę większego od mapy. Wszystko ustawiasz w Inspectorze.
+//
 // Wzory (r = numer rundy, od 1):
-//   czas rundy      = First Round Duration + Duration Increase Per Round * (r - 1)
-//   odstęp spawnu   = First Round Spawn Interval - Spawn Interval Decrease Per Round * (r - 1)   (nie mniej niż Min Spawn Interval)
-//   szansa trudnego = First Round Hard Chance + Hard Chance Increase Per Round * (r - 1)        (nie więcej niż Max Hard Chance)
+//   czas rundy       = First Round Duration + Duration Increase Per Round * (r - 1)
+//   odstęp grup      = First Round Group Interval - Group Interval Decrease Per Round * (r - 1)  (nie mniej niż Min Group Interval)
+//   wielkość grupy   = losowo od Group Size Min do Group Size Max, + Group Size Increase Per Round * (r - 1) (zaokrąglone w dół)
+//   szansa trudnego  = First Round Hard Chance + Hard Chance Increase Per Round * (r - 1)        (nie więcej niż Max Hard Chance)
+//                      (losowana osobno dla każdego przeciwnika w grupie)
 // Podgląd wszystkich rund: prawy klik na komponencie -> "Pokaż podgląd rund" (wypisuje w konsoli).
 public class EnemySpawner : MonoBehaviour
 {
@@ -36,11 +40,20 @@ public class EnemySpawner : MonoBehaviour
     [Tooltip("Po upływie czasu rundy czekaj, aż gracz zabije pozostałych przeciwników. Ostatnia runda zawsze czeka.")]
     [SerializeField] private bool waitForClearBeforeBreak = true;
 
-    [Header("Tempo spawnu (sekundy między przeciwnikami)")]
-    [SerializeField] private float firstRoundSpawnInterval = 2f;
-    [Tooltip("O ile sekund skraca się odstęp w każdej kolejnej rundzie")]
-    [SerializeField] private float spawnIntervalDecreasePerRound = 0.15f;
-    [SerializeField] private float minSpawnInterval = 0.3f;
+    [Header("Grupy przeciwników")]
+    [Tooltip("Co ile sekund pojawia się nowa grupa w 1. rundzie")]
+    [SerializeField] private float firstRoundGroupInterval = 6f;
+    [Tooltip("O ile sekund skraca się odstęp między grupami w każdej kolejnej rundzie")]
+    [SerializeField] private float groupIntervalDecreasePerRound = 0.4f;
+    [SerializeField] private float minGroupInterval = 2f;
+    [SerializeField] private int groupSizeMin = 2;
+    [SerializeField] private int groupSizeMax = 4;
+    [Tooltip("O ile rośnie wielkość grupy co rundę (0.5 = +1 przeciwnik co 2 rundy)")]
+    [SerializeField] private float groupSizeIncreasePerRound = 0.3f;
+    [Tooltip("Jak bardzo rozrzuceni są przeciwnicy w jednej grupie (promień)")]
+    [SerializeField] private float groupSpread = 1f;
+    [Tooltip("Odsunięcie miejsca spawnu od krawędzi prostokąta do środka")]
+    [SerializeField] private float spawnInset = 0.5f;
 
     [Header("Szansa na trudnego przeciwnika (0 = nigdy, 1 = zawsze)")]
     [Range(0f, 1f)]
@@ -50,14 +63,16 @@ public class EnemySpawner : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float maxHardChance = 0.7f;
 
+    [Header("Strzałki przy spawnie grupy")]
+    [Tooltip("Prefab strzałki ze skryptem EdgeIndicator. Puste = brak strzałek.")]
+    [SerializeField] private EdgeIndicator spawnArrowPrefab;
+    [Tooltip("Ile sekund strzałka jest widoczna")]
+    [SerializeField] private float spawnArrowDuration = 2f;
+
     [Header("Odwołania (jeśli puste – znajdą się same)")]
     [SerializeField] private Crystal crystal;
     [SerializeField] private SpellCaster player;
-
-    [Header("Miejsca spawnu")]
-    [Tooltip("Puste obiekty w miejscach spawnu. Jeśli brak – losowy punkt na okręgu wokół kryształu.")]
-    [SerializeField] private Transform[] spawnPoints;
-    [SerializeField] private float spawnRadius = 12f;
+    [SerializeField] private FlowField flowField;
 
     [Header("Inne")]
     [Tooltip("Zatrzymaj grę (Time.timeScale = 0) po wygraniu ostatniej rundy")]
@@ -98,16 +113,23 @@ public class EnemySpawner : MonoBehaviour
         return Mathf.Max(1f, firstRoundDuration + durationIncreasePerRound * (round - 1));
     }
 
-    public float GetSpawnInterval(int round)
+    public float GetGroupInterval(int round)
     {
-        float interval = firstRoundSpawnInterval - spawnIntervalDecreasePerRound * (round - 1);
-        return Mathf.Max(Mathf.Max(0.05f, minSpawnInterval), interval);
+        float interval = firstRoundGroupInterval - groupIntervalDecreasePerRound * (round - 1);
+        return Mathf.Max(Mathf.Max(0.1f, minGroupInterval), interval);
     }
 
     public float GetHardChance(int round)
     {
         float chance = firstRoundHardChance + hardChanceIncreasePerRound * (round - 1);
         return Mathf.Clamp(chance, 0f, maxHardChance);
+    }
+
+    public void GetGroupSizeRange(int round, out int min, out int max)
+    {
+        int extra = Mathf.FloorToInt(Mathf.Max(0f, groupSizeIncreasePerRound) * (round - 1));
+        min = Mathf.Max(1, groupSizeMin + extra);
+        max = Mathf.Max(min, groupSizeMax + extra);
     }
 
     // ---------- Start ----------
@@ -117,14 +139,19 @@ public class EnemySpawner : MonoBehaviour
 #if UNITY_2023_1_OR_NEWER
         if (crystal == null) crystal = FindFirstObjectByType<Crystal>();
         if (player == null) player = FindFirstObjectByType<SpellCaster>();
+        if (flowField == null) flowField = FindFirstObjectByType<FlowField>();
 #else
         if (crystal == null) crystal = FindObjectOfType<Crystal>();
         if (player == null) player = FindObjectOfType<SpellCaster>();
+        if (flowField == null) flowField = FindObjectOfType<FlowField>();
 #endif
         if (crystal != null)
             crystal.OnCrystalDestroyed += HandleCrystalDestroyed;
         else
             Debug.LogWarning("EnemySpawner: nie znaleziono kryształu na scenie!");
+
+        if (flowField == null)
+            Debug.LogError("EnemySpawner: brak FlowField na scenie – przeciwnicy nie będą się pojawiać. Dodaj komponent FlowField.");
 
         StartCoroutine(RunRounds());
     }
@@ -150,18 +177,20 @@ public class EnemySpawner : MonoBehaviour
             HardSpawnedThisRound = 0;
 
             float duration = GetRoundDuration(CurrentRound);
-            float interval = GetSpawnInterval(CurrentRound);
+            float interval = GetGroupInterval(CurrentRound);
             float hardChance = GetHardChance(CurrentRound);
+            GetGroupSizeRange(CurrentRound, out int sizeMin, out int sizeMax);
 
             CurrentState = State.RoundActive;
             stateEndTime = Time.time + duration;
             OnRoundStarted?.Invoke(CurrentRound);
-            Debug.Log($"Runda {CurrentRound}: {duration:0}s, spawn co {interval:0.00}s, szansa na trudnego {hardChance * 100f:0}%");
+            Debug.Log($"Runda {CurrentRound}: {duration:0}s, grupa co {interval:0.0}s po {sizeMin}-{sizeMax}, " +
+                      $"szansa na trudnego {hardChance * 100f:0}%");
 
-            // Spawnowanie przez cały czas rundy
+            // Spawnowanie grup przez cały czas rundy
             while (Time.time < stateEndTime)
             {
-                SpawnEnemy(hardChance);
+                SpawnGroup(Random.Range(sizeMin, sizeMax + 1), hardChance);
                 float wait = Mathf.Min(interval, stateEndTime - Time.time);
                 yield return new WaitForSeconds(wait);
             }
@@ -209,7 +238,47 @@ public class EnemySpawner : MonoBehaviour
 
     // ---------- Spawn ----------
 
-    private void SpawnEnemy(float hardChance)
+    private void SpawnGroup(int size, float hardChance)
+    {
+        if (!TryGetSpawnPoint(out Vector2 center))
+            return;
+
+        for (int i = 0; i < size; i++)
+            SpawnEnemy(GetGroupMemberPosition(center), hardChance);
+
+        ShowSpawnArrow(center);
+    }
+
+    // Losowy punkt na obwodzie prostokąta, z którego da się dojść do kryształu
+    private bool TryGetSpawnPoint(out Vector2 point)
+    {
+        point = Vector2.zero;
+        if (flowField == null || !flowField.IsBuilt) return false;
+
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            point = flowField.GetRandomPointOnEdge(spawnInset);
+            if (flowField.IsReachable(point))
+                return true;
+        }
+
+        Debug.LogWarning("EnemySpawner: nie znaleziono miejsca spawnu z drogą do kryształu. " +
+                         "Sprawdź, czy las nie zamyka całej mapy i czy prostokąt (Outer Margin w FlowField) nie leży w lesie.");
+        return false;
+    }
+
+    private Vector2 GetGroupMemberPosition(Vector2 center)
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            Vector2 p = center + Random.insideUnitCircle * groupSpread;
+            if (flowField.IsReachable(p))
+                return p;
+        }
+        return center;
+    }
+
+    private void SpawnEnemy(Vector2 position, float hardChance)
     {
         bool hard = Random.value < hardChance;
 
@@ -225,13 +294,22 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        Enemy enemy = Instantiate(prefab, GetSpawnPosition(), Quaternion.identity);
+        Enemy enemy = Instantiate(prefab, position, Quaternion.identity);
         enemy.SetMaxHealth(hard ? hardEnemyHealth : easyEnemyHealth);
-        enemy.Init(crystal, player);
+        enemy.Init(crystal, player, flowField);
         alive.Add(enemy);
 
         SpawnedThisRound++;
         if (hard) HardSpawnedThisRound++;
+    }
+
+    private void ShowSpawnArrow(Vector2 position)
+    {
+        if (spawnArrowPrefab == null || spawnArrowDuration <= 0f) return;
+
+        EdgeIndicator arrow = Instantiate(spawnArrowPrefab);
+        arrow.SetTarget(position);
+        Destroy(arrow.gameObject, spawnArrowDuration);
     }
 
     private static Enemy PickRandom(Enemy[] pool)
@@ -245,20 +323,6 @@ public class EnemySpawner : MonoBehaviour
         return valid.Count > 0 ? valid[Random.Range(0, valid.Count)] : null;
     }
 
-    private Vector2 GetSpawnPosition()
-    {
-        if (spawnPoints != null && spawnPoints.Length > 0)
-        {
-            Transform p = spawnPoints[Random.Range(0, spawnPoints.Length)];
-            if (p != null) return p.position;
-        }
-
-        Vector2 center = crystal != null ? (Vector2)crystal.transform.position : (Vector2)transform.position;
-        Vector2 dir = Random.insideUnitCircle.normalized;
-        if (dir == Vector2.zero) dir = Vector2.right;
-        return center + dir * spawnRadius;
-    }
-
     // ---------- Edytor ----------
 
     [ContextMenu("Pokaż podgląd rund")]
@@ -270,23 +334,19 @@ public class EnemySpawner : MonoBehaviour
         for (int r = 1; r <= count; r++)
         {
             float d = GetRoundDuration(r);
-            float i = GetSpawnInterval(r);
+            float i = GetGroupInterval(r);
             float h = GetHardChance(r);
-            int approxEnemies = Mathf.CeilToInt(d / i);
+            GetGroupSizeRange(r, out int sMin, out int sMax);
+
+            int groups = Mathf.CeilToInt(d / i);
+            int approxEnemies = Mathf.RoundToInt(groups * (sMin + sMax) * 0.5f);
             totalTime += d;
 
-            Debug.Log($"Runda {r}: {d:0}s | spawn co {i:0.00}s | ok. {approxEnemies} przeciwników | " +
+            Debug.Log($"Runda {r}: {d:0}s | grupa co {i:0.0}s po {sMin}-{sMax} | ok. {groups} grup, {approxEnemies} przeciwników | " +
                       $"trudni {h * 100f:0}% (ok. {Mathf.RoundToInt(approxEnemies * h)})");
         }
 
         Debug.Log($"Łączny czas rund (bez przerw): {totalTime:0}s");
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Vector3 center = crystal != null ? crystal.transform.position : transform.position;
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(center, spawnRadius);
     }
 
     private void OnGUI()

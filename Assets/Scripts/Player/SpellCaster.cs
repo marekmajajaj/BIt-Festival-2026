@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 // Sterowanie:
 //   1-4        – dodaj zasób do czaru (można powtarzać ten sam, maks. 6 łącznie)
-//   Backspace  – usuń ostatnio dodany zasób
+//   Backspace / PPM – usuń ostatnio dodany zasób
 //   C          – wyczyść wybór
 //   LPM        – rzuć czar (wymaga min. 1 zasobu) w stronę kursora myszy
 public class SpellCaster : MonoBehaviour
@@ -43,8 +43,9 @@ public class SpellCaster : MonoBehaviour
     [Tooltip("Element 0 = klawisz 1, element 1 = klawisz 2 itd.")]
     [SerializeField] private AudioClip[] resourceSelectSounds = new AudioClip[ResourceTypeCount];
     [Range(0f, 1f)]
-    [SerializeField] private float selectVolume = 0.8f;    [Header("Debug")]
+    [SerializeField] private float selectVolume = 0.8f;
 
+    [Header("Debug")]
     [SerializeField] private bool showDebugGui = true;
 
     private readonly List<SpellElement> selected = new List<SpellElement>();
@@ -54,6 +55,8 @@ public class SpellCaster : MonoBehaviour
 
     // Aktualny kierunek od postaci do kursora
     public Vector2 AimDirection { get; private set; } = Vector2.right;
+    // Pozycja kursora w świecie gry (potrzebna dla czarów Local)
+    public Vector2 AimPoint { get; private set; }
 
     // Do podpięcia UI
     public IReadOnlyList<SpellElement> Selected => selected;
@@ -62,7 +65,11 @@ public class SpellCaster : MonoBehaviour
 
     private void Awake()
     {
-        spellDatabase.GenerateTree();
+        if (spellDatabase != null)
+            spellDatabase.GenerateTree();
+        else
+            Debug.LogError("SpellCaster: nie przypisano Spell Database!");
+
         ownCollider = GetComponent<Collider2D>();
         if (cam == null) cam = Camera.main;
 
@@ -101,6 +108,7 @@ public class SpellCaster : MonoBehaviour
         // z = odległość od kamery do płaszczyzny gry (ważne przy kamerze perspektywicznej)
         mouseScreen.z = transform.position.z - cam.transform.position.z;
         Vector2 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
+        AimPoint = mouseWorld;
 
         Vector2 toMouse = mouseWorld - (Vector2)transform.position;
         if (toMouse.sqrMagnitude > 0.0001f)
@@ -182,7 +190,18 @@ public class SpellCaster : MonoBehaviour
         if (Time.time < nextCastTime)
             return false;
 
-        // Policz ile jest każdego zasobu, np. {2, 0, 1, 0} = 2x Fire + 1x Earth
+        // Najpierw sprawdź, czy taki czar istnieje – zła kombinacja nie zabiera zasobów
+        SpellData spellData = spellDatabase != null ? spellDatabase.FindSpell(selected.ToArray()) : null;
+        if (spellData == null)
+        {
+            Debug.Log($"Zły czar: {string.Join(", ", selected)}");
+            return false;
+        }
+
+        if (!Cast(spellData))
+            return false;
+
+        // Policz ile jest każdego zasobu, np. {0, 2, 1, 0} = 2x Fire + 1x Earth
         int[] counts = new int[ResourceTypeCount];
         foreach (var r in selected)
             counts[(int)r]++;
@@ -191,8 +210,6 @@ public class SpellCaster : MonoBehaviour
             for (int i = 0; i < ResourceTypeCount; i++)
                 stock[i] -= counts[i];
 
-        Cast();
-
         selected.Clear();
         nextCastTime = Time.time + cooldown;
         OnSelectionChanged?.Invoke();
@@ -200,59 +217,61 @@ public class SpellCaster : MonoBehaviour
         return true;
     }
 
-    private void Cast()
+    // Zwraca true, jeśli czar został rzucony (wtedy zabieramy zasoby)
+    private bool Cast(SpellData spellData)
     {
-        Vector2 dir = AimDirection;
-        float distance = dir.magnitude;
-        Vector2 spawnPos;
-        SpellData spellData;
-        SpellType spellType;
+        Vector2 origin = transform.position;
+        Vector2 dir = AimDirection; // zawsze znormalizowany
 
-        spellData = spellDatabase.FindSpell(selected.ToArray());
-
-        if (spellData == null)
-        {
-            Debug.Log($"Zły czar");
-            return;
-        }
-
-        if (projectilePrefab == null)
-        {
-            Debug.Log("Czar rzucony:" + spellData.spellName + " (brak prefaba pocisku)");
-            return;
-        }
-
-        spellType = spellData.GetSpellType();
-
-        switch (spellType)
+        switch (spellData.GetSpellType())
         {
             case SpellType.Personal:
-                spawnPos = (Vector2)transform.position + dir.normalized * ((SpellDataPersonal)spellData).offset;
-                break;
-            case SpellType.Local:
-                SpellDataLocal spellDataLocal = ((SpellDataLocal)spellData);
+            {
+                if (projectilePrefab == null)
+                {
+                    Debug.Log("Czar rzucony: " + spellData.spellName + " (brak prefaba pocisku)");
+                    return true;
+                }
 
-                if (distance > 0.001f)
-                {
-                    float clampedDistance = Mathf.Clamp(distance, spellDataLocal.rangeMin, spellDataLocal.rangeMax);
-                    spawnPos = (Vector2)transform.position + dir.normalized * clampedDistance;
-                }
-                else
-                {
-                    spawnPos = (Vector2)transform.position * spellDataLocal.rangeMin;
-                }
-                break;
+                var personal = (SpellDataPersonal)spellData;
+                Vector2 spawnPos = origin + dir * personal.offset;
+                SpellProjectilePersonal proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
+                proj.Init(dir, personal, ownCollider);
+                return true;
+            }
+
+            case SpellType.Local:
+            {
+                var local = (SpellDataLocal)spellData;
+
+                // Odległość do KURSORA (nie długość kierunku, która zawsze wynosi 1)
+                float distance = Vector2.Distance(origin, AimPoint);
+                float clamped = Mathf.Clamp(distance, local.rangeMin, local.rangeMax);
+                Vector2 spawnPos = origin + dir * clamped;
+
+                // TODO: tu stwórz efekt czaru Local w punkcie spawnPos
+                Debug.Log($"Czar Local: {local.spellName} w punkcie {spawnPos} (brak obsługi – do zrobienia)");
+                return true;
+            }
+
             case SpellType.Special:
-                spawnPos = (Vector2)transform.position + dir.normalized;
-                break;
+            {
+                var special = (SpellDataSpecial)spellData;
+                if (special.entityPrefab == null)
+                {
+                    Debug.Log("Czar Special: " + special.spellName + " (brak prefaba)");
+                    return true;
+                }
+
+                Vector2 spawnPos = origin + dir;
+                Instantiate(special.entityPrefab, spawnPos, Quaternion.identity);
+                return true;
+            }
+
             default:
                 Debug.LogError("Nieznany typ zaklęcia " + spellData.spellName);
-                spawnPos = (Vector2)transform.position + dir.normalized;
-                break;
+                return false;
         }
-        
-        SpellProjectilePersonal proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
-        proj.Init(dir, (SpellDataPersonal)spellData, ownCollider);
     }
 
     public static string Describe(int[] counts)
@@ -279,7 +298,12 @@ public class SpellCaster : MonoBehaviour
     }
 
     private bool ResourceKeyPressed(int i) => Down(resourceKeys[i]);
-    private bool RemoveKeyPressed() => Down(Key.Backspace);
+    // Backspace albo prawy przycisk myszy
+    private bool RemoveKeyPressed()
+    {
+        var mouse = Mouse.current;
+        return Down(Key.Backspace) || (mouse != null && mouse.rightButton.wasPressedThisFrame);
+    }
     private bool ClearKeyPressed() => Down(Key.C);
     private bool CastKeyPressed()
     {
@@ -294,7 +318,7 @@ public class SpellCaster : MonoBehaviour
     }
 #else
     private bool ResourceKeyPressed(int i) => Input.GetKeyDown(KeyCode.Alpha1 + i);
-    private bool RemoveKeyPressed() => Input.GetKeyDown(KeyCode.Backspace);
+    private bool RemoveKeyPressed() => Input.GetKeyDown(KeyCode.Backspace) || Input.GetMouseButtonDown(1); // 1 = prawy przycisk myszy
     private bool ClearKeyPressed() => Input.GetKeyDown(KeyCode.C);
     private bool CastKeyPressed() => Input.GetMouseButtonDown(0); // 0 = lewy przycisk myszy
 
