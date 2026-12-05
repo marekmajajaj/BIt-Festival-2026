@@ -10,9 +10,17 @@ public enum SpellElement
 
 public enum SpellType
 {
-    Personal,
-    Local,
-    Special
+    Personal,       // Fire from mage position
+    Local,          // Fire on cursor position
+    Special         // Other
+}
+
+public enum SpellDamageType
+{
+    SingleHit,      // Spell disappears after hiting single enemy
+    MultipleHit,    // Spell can hit multiple times
+    DpsOnHitbox,    // Spell hits every second if enemy stays in its hitbox
+    NoDamage
 }
 
 public class SpellManager : MonoBehaviour

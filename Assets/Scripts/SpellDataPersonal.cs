@@ -6,21 +6,13 @@ using UnityEngine;
 )]
 public class SpellDataPersonal : SpellData
 {
-    public SpellType type = SpellType.Personal;
-
-    [Header("Attack")]
-    public float damageWater;
-    public float damageFire;
-    public float damageEarth;
-    public float damageLightning;
 
     [Header("Stats")]
-    public float range;
-    public float size;
-    public float duration;
+    public float range = 10;
+    public float offset = 0; 
 
-    [Header("Hitbox")]
-    public SpellHitboxType hitboxType;
-    public float hitboxSizeX;
-    public float hitboxSizeY;
+    private void OnEnable()
+    {
+        spellType = SpellType.Personal;
+    }
 }

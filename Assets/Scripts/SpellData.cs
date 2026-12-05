@@ -9,18 +9,46 @@ public abstract class SpellData : ScriptableObject
         Circle
     }
 
-    [Header("Basic Info")]
-    public string spellName;
+    protected SpellType spellType;
 
-    [TextArea]
-    public string description;
+    [Header("Basic Info")]
+    public string spellName = "Spell Name";
+
+    // [TextArea]
+    // public string description;
 
     [Header("Composition")]
     public List<SpellElement> elements;
 
     [Header("Cost")]
-    public float costWater;
-    public float costFire;
-    public float costEarth;
-    public float costLightning;
+    public float costWater = 0;
+    public float costFire = 0;
+    public float costEarth = 0;
+    public float costLightning = 0;
+
+    [Header("Damage")]
+    public float damageWater = 0;
+    public float damageFire = 0;
+    public float damageEarth = 0;
+    public float damageLightning = 0;
+
+    [Header("Atributes")]
+    public float maxDuration = 5;
+    public SpellDamageType damageType = SpellDamageType.SingleHit;
+    public bool attractEnemies = false;
+
+    [Header("Hitbox")]
+    public SpellHitboxType hitboxType;
+    public float hitboxStartSizeX = 1;
+    public float hitboxStartSizeY = 1;
+
+    public bool changeSizeOverTime = false;
+    public float hitboxEndSizeX = 1;
+    public float hitboxEndSizeY = 1;
+
+    [Header("Image")]
+    public Sprite sprite;
+    public float scale = 1;
+
+    SpellType GetSpellType() { return spellType; }
 }

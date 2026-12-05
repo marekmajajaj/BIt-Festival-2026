@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEditor;
 
 [CreateAssetMenu(
     fileName = "NewSpellSpecial",
@@ -6,8 +7,11 @@ using UnityEngine;
 )]
 public class SpellDataSpecial : SpellData
 {
-    public SpellType type = SpellType.Special;
+    [Header("Movement Script")]
+    public MonoScript entity;
 
-    [Header("Object")]
-    public GameObject entity;
+    private void OnEnable()
+    {
+        spellType = SpellType.Special;
+    }
 }
