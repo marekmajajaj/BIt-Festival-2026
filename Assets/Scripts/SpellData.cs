@@ -1,6 +1,11 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+public interface IDamageable
+{
+    void TakeDamage(float amount, int[] resourceCounts);
+}
+
 public abstract class SpellData : ScriptableObject
 {
     public enum SpellHitboxType
@@ -48,7 +53,8 @@ public abstract class SpellData : ScriptableObject
 
     [Header("Image")]
     public Sprite sprite;
-    public float scale = 1;
+    public float spriteScale = 1;
+    public bool spriteKeepHorizontal = false;
 
-    SpellType GetSpellType() { return spellType; }
+    public SpellType GetSpellType() { return spellType; }
 }

@@ -6,7 +6,7 @@ public enum SpellElement
 {
     Water,
     Fire,
-    Eatrh,
+    Earth,
     Lightning
 }
 
@@ -43,7 +43,7 @@ public class SpellDatabase : ScriptableObject
 
     private SpellNode root;
 
-    private void Awake()
+    public void GenerateTree()
     {
         root = new SpellNode();
 

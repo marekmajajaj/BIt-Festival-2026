@@ -5,15 +5,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-// 4 rodzaje zasobów – zmień nazwy na swoje
-public enum SpellElement
-{
-    Fire = 0,
-    Water = 1,
-    Earth = 2,
-    Lightning = 3
-}
-
 // Sterowanie:
 //   1-4        – dodaj zasób do czaru (można powtarzać ten sam, maks. 6 łącznie)
 //   Backspace  – usuń ostatnio dodany zasób
@@ -23,28 +14,31 @@ public class SpellCaster : MonoBehaviour
 {
     public const int ResourceTypeCount = 4;
 
-    [Header("Zasady")]
+    [Header("Rules")]
     [SerializeField] private int minResourcesPerSpell = 1;
     [SerializeField] private int maxResourcesPerSpell = 6;
     [SerializeField] private float cooldown = 0.3f;
 
-    [Header("Zapas zasobów gracza")]
-    [Tooltip("Wyłącz, jeśli zasoby mają być nieskończone")]
+    [Header("Elements")]
+    [Tooltip("Turn off for unlimited elements")]
     [SerializeField] private bool useStock = true;
     [SerializeField] private int[] stock = { 20, 20, 20, 20 };
 
-    [Header("Pocisk")]
-    [SerializeField] private SpellProjectile projectilePrefab;
-    [SerializeField] private float spawnDistance = 0.7f;
+    [Header("Projectile")]
+    [SerializeField] private SpellProjectilePersonal projectilePrefab;
+    //[SerializeField] private float spawnDistance = 0.7f;
 
-    [Header("Celowanie myszką")]
-    [Tooltip("Strzałka pokazująca kierunek celowania (najlepiej obiekt-dziecko gracza)")]
+    [Header("Mouse")]
+    [Tooltip("Arrow indicating the aiming direction (ideally a child object of the player)")]
     [SerializeField] private Transform aimArrow;
-    [Tooltip("Jak daleko od środka postaci stoi strzałka")]
+    [Tooltip("How far the arrow is positioned from the character's center")]
     [SerializeField] private float arrowDistance = 0.8f;
-    [Tooltip("Korekta obrotu, jeśli grafika strzałki nie wskazuje w prawo (np. wskazuje w górę = -90)")]
+    [Tooltip("Rotation offset if the arrow sprite does not point to the right by default (e.g. points upward = -90)")]
     [SerializeField] private float arrowAngleOffset = 0f;
     [SerializeField] private Camera cam;
+
+    [Header("Spells")]
+    [SerializeField] private SpellDatabase spellDatabase;
 
     [Header("Debug")]
     [SerializeField] private bool showDebugGui = true;
@@ -63,6 +57,7 @@ public class SpellCaster : MonoBehaviour
 
     private void Awake()
     {
+        spellDatabase.GenerateTree();
         ownCollider = GetComponent<Collider2D>();
         if (cam == null) cam = Camera.main;
     }
@@ -171,7 +166,7 @@ public class SpellCaster : MonoBehaviour
             for (int i = 0; i < ResourceTypeCount; i++)
                 stock[i] -= counts[i];
 
-        Cast(counts);
+        Cast();
 
         selected.Clear();
         nextCastTime = Time.time + cooldown;
@@ -180,20 +175,59 @@ public class SpellCaster : MonoBehaviour
         return true;
     }
 
-    private void Cast(int[] counts)
+    private void Cast()
     {
         Vector2 dir = AimDirection;
+        float distance = dir.magnitude;
+        Vector2 spawnPos;
         SpellData spellData;
+        SpellType spellType;
 
-        if (projectilePrefab == null)
+        spellData = spellDatabase.FindSpell(selected.ToArray());
+
+        if (spellData == null)
         {
-            Debug.Log($"Czar rzucony: {Describe(counts)} (brak prefaba pocisku)");
+            Debug.Log($"Zły czar");
             return;
         }
 
-        Vector2 spawnPos = (Vector2)transform.position + dir * spawnDistance;
-        SpellProjectile proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
-        proj.Init(dir, counts, ownCollider);
+        if (projectilePrefab == null)
+        {
+            Debug.Log("Czar rzucony:" + spellData.spellName + " (brak prefaba pocisku)");
+            return;
+        }
+
+        spellType = spellData.GetSpellType();
+
+        switch (spellType)
+        {
+            case SpellType.Personal:
+                spawnPos = (Vector2)transform.position + dir.normalized * ((SpellDataPersonal)spellData).offset;
+                break;
+            case SpellType.Local:
+                SpellDataLocal spellDataLocal = ((SpellDataLocal)spellData);
+
+                if (distance > 0.001f)
+                {
+                    float clampedDistance = Mathf.Clamp(distance, spellDataLocal.rangeMin, spellDataLocal.rangeMax);
+                    spawnPos = (Vector2)transform.position + dir.normalized * clampedDistance;
+                }
+                else
+                {
+                    spawnPos = (Vector2)transform.position * spellDataLocal.rangeMin;
+                }
+                break;
+            case SpellType.Special:
+                spawnPos = (Vector2)transform.position + dir.normalized;
+                break;
+            default:
+                Debug.LogError("Nieznany typ zaklęcia " + spellData.spellName);
+                spawnPos = (Vector2)transform.position + dir.normalized;
+                break;
+        }
+        
+        SpellProjectilePersonal proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
+        proj.Init(dir, (SpellDataPersonal)spellData, ownCollider);
     }
 
     public static string Describe(int[] counts)

@@ -9,7 +9,7 @@ using UnityEngine;
 public class Enemy : MonoBehaviour, IDamageable
 {
     [Header("Żywioł")]
-    [SerializeField] private ResourceType element = ResourceType.Fire;
+    [SerializeField] private SpellElement element = SpellElement.Fire;
     [SerializeField] private int resourceReward = 1;
     [Tooltip("Pokoloruj sprite wg żywiołu (wyłącz, jeśli masz osobne grafiki)")]
     [SerializeField] private bool tintByElement = true;
@@ -31,7 +31,7 @@ public class Enemy : MonoBehaviour, IDamageable
     private float nextAttackTime;
     private bool dead;
 
-    public ResourceType Element => element;
+    public SpellElement Element => element;
     public float Health => health;
     public event Action<Enemy> OnDied;
 
@@ -126,14 +126,14 @@ public class Enemy : MonoBehaviour, IDamageable
 #endif
     }
 
-    public static Color ElementColor(ResourceType type)
+    public static Color ElementColor(SpellElement type)
     {
         switch (type)
         {
-            case ResourceType.Fire:      return new Color(1f, 0.35f, 0.1f);
-            case ResourceType.Water:     return new Color(0.2f, 0.5f, 1f);
-            case ResourceType.Earth:     return new Color(0.55f, 0.35f, 0.15f);
-            case ResourceType.Lightning: return new Color(1f, 0.95f, 0.3f);
+            case SpellElement.Fire:      return new Color(1f, 0.35f, 0.1f);
+            case SpellElement.Water:     return new Color(0.2f, 0.5f, 1f);
+            case SpellElement.Earth:     return new Color(0.55f, 0.35f, 0.15f);
+            case SpellElement.Lightning: return new Color(1f, 0.95f, 0.3f);
             default:                     return Color.white;
         }
     }

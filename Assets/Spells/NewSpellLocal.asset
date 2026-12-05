@@ -13,17 +13,26 @@ MonoBehaviour:
   m_Name: NewSpellLocal
   m_EditorClassIdentifier: Assembly-CSharp::SpellDataLocal
   spellName: 
-  description: 
   elements: 
-  damageWater: 0
-  damageFire: 0
-  damageEarth: 0
-  damageLightning: 0
   costWater: 0
   costFire: 0
   costEarth: 0
   costLightning: 0
-  spellPrefab: {fileID: 0}
-  range: 0
-  attackSpeed: 0
-  duration: 0
+  damageWater: 1
+  damageFire: 1
+  damageEarth: 1
+  damageLightning: 1
+  maxDuration: 5
+  damageType: 0
+  attractEnemies: 0
+  hitboxType: 0
+  hitboxStartSizeX: 1
+  hitboxStartSizeY: 1
+  changeSizeOverTime: 0
+  hitboxEndSizeX: 1
+  hitboxEndSizeY: 1
+  sprite: {fileID: 0}
+  scale: 1
+  rangeMin: 0
+  rangeMax: 10
+  slowness: 0
