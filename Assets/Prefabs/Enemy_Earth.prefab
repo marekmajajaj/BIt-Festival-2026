@@ -10,11 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2492519509614011765, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_Name
-      value: Enemy Variant Variant
+      value: Enemy_Earth
       objectReference: {fileID: 0}
     - target: {fileID: 2780977760180624759, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: element
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2780977760180624759, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
+      propertyPath: maxHealth
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 6330315630838716009, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_LocalPosition.x

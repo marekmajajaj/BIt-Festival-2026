@@ -173,7 +173,7 @@ MonoBehaviour:
   element: 0
   resourceReward: 1
   tintByElement: 1
-  maxHealth: 20
+  maxHealth: 10
   moveSpeed: 1.5
   attackDamage: 5
   attackCooldown: 1
