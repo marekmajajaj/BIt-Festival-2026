@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 #endif
 
 // 4 rodzaje zasobów – zmień nazwy na swoje
-public enum ResourceType
+public enum SpellElement
 {
     Fire = 0,
     Water = 1,
@@ -49,7 +49,7 @@ public class SpellCaster : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool showDebugGui = true;
 
-    private readonly List<ResourceType> selected = new List<ResourceType>();
+    private readonly List<SpellElement> selected = new List<SpellElement>();
     private Collider2D ownCollider;
     private float nextCastTime;
 
@@ -57,7 +57,7 @@ public class SpellCaster : MonoBehaviour
     public Vector2 AimDirection { get; private set; } = Vector2.right;
 
     // Do podpięcia UI
-    public IReadOnlyList<ResourceType> Selected => selected;
+    public IReadOnlyList<SpellElement> Selected => selected;
     public event Action OnSelectionChanged;
     public event Action<int[]> OnSpellCast; // przekazuje ilość każdego zasobu w czarze
 
@@ -74,7 +74,7 @@ public class SpellCaster : MonoBehaviour
         for (int i = 0; i < ResourceTypeCount; i++)
         {
             if (ResourceKeyPressed(i))
-                TryAddResource((ResourceType)i);
+                TryAddResource((SpellElement)i);
         }
 
         if (RemoveKeyPressed()) RemoveLastResource();
@@ -107,7 +107,7 @@ public class SpellCaster : MonoBehaviour
 
     // ---------- Wybór zasobów ----------
 
-    public bool TryAddResource(ResourceType type)
+    public bool TryAddResource(SpellElement type)
     {
         if (selected.Count >= maxResourcesPerSpell)
         {
@@ -141,7 +141,7 @@ public class SpellCaster : MonoBehaviour
         OnSelectionChanged?.Invoke();
     }
 
-    private int CountSelected(ResourceType type)
+    private int CountSelected(SpellElement type)
     {
         int count = 0;
         foreach (var r in selected)
@@ -183,6 +183,7 @@ public class SpellCaster : MonoBehaviour
     private void Cast(int[] counts)
     {
         Vector2 dir = AimDirection;
+        SpellData spellData;
 
         if (projectilePrefab == null)
         {
@@ -199,13 +200,13 @@ public class SpellCaster : MonoBehaviour
     {
         var parts = new List<string>();
         for (int i = 0; i < counts.Length; i++)
-            if (counts[i] > 0) parts.Add($"{counts[i]}x {(ResourceType)i}");
+            if (counts[i] > 0) parts.Add($"{counts[i]}x {(SpellElement)i}");
         return string.Join(" + ", parts);
     }
 
-    public int GetStock(ResourceType type) => stock[(int)type];
+    public int GetStock(SpellElement type) => stock[(int)type];
 
-    public void AddStock(ResourceType type, int amount) => stock[(int)type] += amount;
+    public void AddStock(SpellElement type, int amount) => stock[(int)type] += amount;
 
     // ---------- Wejście (stary i nowy Input System) ----------
 
@@ -250,7 +251,7 @@ public class SpellCaster : MonoBehaviour
         {
             string s = "";
             for (int i = 0; i < ResourceTypeCount; i++)
-                s += $"[{i + 1}] {(ResourceType)i}: {stock[i]}   ";
+                s += $"[{i + 1}] {(SpellElement)i}: {stock[i]}   ";
             GUI.Label(new Rect(10, 30, 600, 20), s);
         }
     }
