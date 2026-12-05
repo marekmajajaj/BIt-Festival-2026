@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54f0960249a892c44963c7df2e49f85b, type: 3}
+  m_Name: _SpellDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::SpellDatabase
+  spells:
+  - {fileID: 11400000, guid: f7d28e91cbf1a2e4a90f5c7569dfbb9f, type: 2}
+  - {fileID: 11400000, guid: 68475a0243ddf5849bfa1b16c25da9db, type: 2}
+  - {fileID: 11400000, guid: 496217a4c92a090419a9808f6b55fea3, type: 2}

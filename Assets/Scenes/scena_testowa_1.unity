@@ -564,7 +564,7 @@ MonoBehaviour:
   arrowDistance: 0.8
   arrowAngleOffset: 0
   cam: {fileID: 0}
-  spellDatabase: {fileID: 0}
+  spellDatabase: {fileID: 11400000, guid: 2fbcbfff4a91ec34b8a2b257baefbedf, type: 2}
   resourceSelectSounds:
   - {fileID: 8300000, guid: 45b017afc89cdc745aa9b2ed2a1e2a0f, type: 3}
   - {fileID: 8300000, guid: cc9ef31925c3d634c8c51719bbb3b24c, type: 3}
