@@ -21,7 +21,7 @@ public class SpellProjectile : MonoBehaviour
         new Color(1f, 0.35f, 0.1f),   // ogień
         new Color(0.2f, 0.5f, 1f),    // woda
         new Color(0.55f, 0.35f, 0.15f), // ziemia
-        new Color(1f, 0.95f, 0.3f)    // piorun
+        new Color(1f, 1.0f, 0.0f)    // piorun
     };
 
     private int[] counts;

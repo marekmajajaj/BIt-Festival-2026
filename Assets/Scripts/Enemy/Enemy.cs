@@ -33,6 +33,7 @@ public class Enemy : MonoBehaviour, IDamageable
 
     public ResourceType Element => element;
     public float Health => health;
+    public float MaxHealth => maxHealth;
     public event Action<Enemy> OnDied;
 
     private void Awake()
@@ -59,6 +60,13 @@ public class Enemy : MonoBehaviour, IDamageable
         target = crystal;
         player = caster;
         targetCollider = crystal != null ? crystal.GetComponent<Collider2D>() : null;
+    }
+
+    // Spawner ustawia tym HP (łatwy / trudny przeciwnik)
+    public void SetMaxHealth(float value)
+    {
+        maxHealth = Mathf.Max(1f, value);
+        health = maxHealth;
     }
 
     private void Start()

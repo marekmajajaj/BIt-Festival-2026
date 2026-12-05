@@ -10,8 +10,19 @@ public class PlayerMovement : MonoBehaviour
 {
     [SerializeField] private float speed = 5f;
 
+    [Header("Dźwięk chodzenia")]
+    [SerializeField] private AudioClip walkingSound;
+    [Range(0f, 1f)]
+    [SerializeField] private float walkingVolume = 0.6f;
+    [Tooltip("Jak szybko dźwięk cichnie po zatrzymaniu (sekundy). Krótkie wyciszenie zapobiega trzaskom.")]
+    [SerializeField] private float fadeOutTime = 0.1f;
+    [Tooltip("Włączone: każdy nowy ruch gra dźwięk od początku. Wyłączone: dźwięk wznawia się tam, gdzie się zatrzymał.")]
+    [SerializeField] private bool restartSoundOnMove = false;
+
     private Rigidbody2D rb;
     private Vector2 input;
+    private AudioSource walkSource;
+    private bool walkPaused;
 
     // Ostatni kierunek ruchu – w tę stronę lecą czary
     public Vector2 FacingDirection { get; private set; } = Vector2.down;
@@ -26,6 +37,14 @@ public class PlayerMovement : MonoBehaviour
         rb.freezeRotation = true;             // gracz się nie obraca po zderzeniu
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate; // płynny obraz
+
+        // Osobny AudioSource na kroki, zapętlony
+        walkSource = gameObject.AddComponent<AudioSource>();
+        walkSource.clip = walkingSound;
+        walkSource.loop = true;
+        walkSource.playOnAwake = false;
+        walkSource.spatialBlend = 0f; // dźwięk 2D
+        walkSource.volume = walkingVolume;
     }
 
     private void Update()
@@ -52,6 +71,43 @@ public class PlayerMovement : MonoBehaviour
 
         if (input != Vector2.zero)
             FacingDirection = input;
+
+        UpdateWalkingSound();
+    }
+
+    private void UpdateWalkingSound()
+    {
+        if (walkSource == null || walkSource.clip == null) return;
+
+        // Nie graj kroków, gdy gra jest zatrzymana (np. koniec gry)
+        bool moving = input != Vector2.zero && Time.timeScale > 0f;
+
+        if (moving)
+        {
+            walkSource.volume = walkingVolume;
+
+            if (!walkSource.isPlaying)
+            {
+                if (walkPaused && !restartSoundOnMove)
+                    walkSource.UnPause();   // wznów od miejsca zatrzymania
+                else
+                    walkSource.Play();      // graj od początku
+
+                walkPaused = false;
+            }
+        }
+        else if (walkSource.isPlaying)
+        {
+            // Szybkie wyciszenie, potem pauza – bez trzasku i bez grania 4 sekund po jednym kroku
+            float step = walkingVolume / Mathf.Max(0.01f, fadeOutTime) * Time.unscaledDeltaTime;
+            walkSource.volume = Mathf.MoveTowards(walkSource.volume, 0f, step);
+
+            if (walkSource.volume <= 0f)
+            {
+                walkSource.Pause();
+                walkPaused = true;
+            }
+        }
     }
 
     private void FixedUpdate()
