@@ -13,6 +13,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private int resourceReward = 1;
     [Tooltip("Pokoloruj sprite wg żywiołu (wyłącz, jeśli masz osobne grafiki)")]
     [SerializeField] private bool tintByElement = true;
+    [SerializeField] private float strongElementModifier = 1.5f;
 
     [Header("Statystyki")]
     [SerializeField] private float maxHealth = 20f;
@@ -21,6 +22,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private float attackCooldown = 1f;
     [Tooltip("Odległość od krawędzi kryształu, z której przeciwnik atakuje")]
     [SerializeField] private float attackRange = 0.2f;
+    [SerializeField] private float knockbackDecay = 8f;
 
     [Header("Poruszanie w grupie")]
     [Tooltip("Promień, w którym przeciwnik reaguje na innych przeciwników")]
@@ -76,6 +78,11 @@ public class Enemy : MonoBehaviour, IDamageable
     private float nextLineOfSightCheck;
     private bool hasLineOfSight;
     private bool dead;
+
+    private Vector2 knockbackVelocity;
+    private Vector2 attractDirection;
+    private float attractForce;
+    private float slowMultiplier = 1f;
 
     public SpellElement Element => element;
     public float Health => health;
@@ -182,6 +189,14 @@ public class Enemy : MonoBehaviour, IDamageable
             return;
         }
 
+        // Knockback – liczony zawsze, żeby działał też na orki atakujące kryształ
+        Vector2 currentKnockback = knockbackVelocity;
+        knockbackVelocity = Vector2.Lerp(
+            knockbackVelocity,
+            Vector2.zero,
+            knockbackDecay * Time.fixedDeltaTime
+        );
+
         // Odległość krawędź-krawędź między przeciwnikiem a kryształem
         float distance = targetCollider != null
             ? myCollider.Distance(targetCollider).distance
@@ -189,7 +204,7 @@ public class Enemy : MonoBehaviour, IDamageable
 
         if (distance <= attackRange)
         {
-            SetVelocity(Vector2.zero);
+            SetVelocity(currentKnockback); // stoi, chyba że został odrzucony
             SetAnimMoving(false);
             FaceDirection(target.transform.position.x - rb.position.x); // patrz na kryształ
 
@@ -206,15 +221,24 @@ public class Enemy : MonoBehaviour, IDamageable
 
         Vector2 pathDir = GetPathDirection();
         Vector2 move = pathDir + GetSeparation(pathDir) * separationWeight;
+
+        // Apply attraction
+        if (attractForce > 0f)
+        {
+            move += attractDirection * attractForce;
+            attractForce = Mathf.MoveTowards(attractForce, 0f, Time.fixedDeltaTime * 2f);
+        }
+
         if (move.sqrMagnitude < 0.0001f)
             move = pathDir;
 
         UpdateStuckCheck();
 
-        Vector2 velocity = move.normalized * moveSpeed;
-        SetVelocity(velocity);
-        SetAnimMoving(true);
-        FaceDirection(velocity.x);
+        // Ruch własny (ze spowolnieniem) + knockback
+        Vector2 walkVelocity = move.normalized * moveSpeed * slowMultiplier;
+        SetVelocity(walkVelocity + currentKnockback);
+        SetAnimMoving(slowMultiplier > 0f);
+        FaceDirection(walkVelocity.x); // patrz tam, gdzie idzie, a nie tam, gdzie odrzuca knockback
     }
 
     // Kierunek do kryształu: prosto, jeśli droga wolna, w przeciwnym razie wg FlowField
@@ -310,10 +334,13 @@ public class Enemy : MonoBehaviour, IDamageable
         return push;
     }
 
-    // Jeśli przeciwnik chce iść, a prawie stoi (np. przyciśnięty do ściany) – uznaj, że utknął
+    // Jeśli przeciwnik chce iść, a prawie stoi (np. przyciśnięty do ściany) – uznaj, że utknął.
+    // Uwzględnia spowolnienie, żeby spowolniony ork nie był brany za zablokowanego.
     private void UpdateStuckCheck()
     {
-        if (GetVelocity().magnitude < moveSpeed * 0.25f)
+        float expectedSpeed = moveSpeed * slowMultiplier;
+
+        if (expectedSpeed > 0.01f && GetVelocity().magnitude < expectedSpeed * 0.25f)
         {
             stuckTimer += Time.fixedDeltaTime;
             if (stuckTimer >= stuckTime)
@@ -328,13 +355,75 @@ public class Enemy : MonoBehaviour, IDamageable
         }
     }
 
-    public void TakeDamage(float amount, int[] resourceCounts)
+    public void TakeDamage(float[] amount)
     {
-        if (dead) return;
+        if (dead || amount == null) return;
 
-        health -= amount;
+        float damageTaken = 0;
+        int e = (int)element;
+
+        // +3 zamiast -1: w C# (-1) % 4 daje -1, więc Water (0) nie miałby słabości
+        int strongIndex = (e + 3) % 4;   // żywioł zadający zwiększone obrażenia
+        int immuneIndex = (e + 1) % 4;   // żywioł, który nie zadaje obrażeń
+
+        for (int i = 0; i < 4 && i < amount.Length; i++)
+        {
+            if (i == strongIndex)            // Strong element
+            {
+                damageTaken += amount[i] * strongElementModifier;
+            }
+            else if (i != immuneIndex)       // Neutral elements
+            {
+                damageTaken += amount[i];
+            }
+        }
+
+        health -= damageTaken;
         if (health <= 0f)
             Die();
+    }
+
+    public void Knockback(float force, Vector2 source)
+    {
+        if (dead || player == null) return;
+
+        Vector2 direction = rb.position - source;
+
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        knockbackVelocity += direction.normalized * force;
+    }
+
+    public void Attract(float force, Vector2 source)
+    {
+        if (dead || player == null) return;
+
+        Vector2 direction = source - rb.position;
+
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        attractDirection = direction.normalized;
+        attractForce = Mathf.Max(attractForce, force);
+    }
+
+    public void AttractExit()
+    {
+        attractForce = 0f;
+        attractDirection = Vector2.zero;
+    }
+
+    public void Slowness(float speedLoss)
+    {
+        if (dead || player == null) return;
+
+        slowMultiplier = speedLoss;
+    }
+
+    public void SlownessExit()
+    {
+        slowMultiplier = 1f;
     }
 
     private void Die()

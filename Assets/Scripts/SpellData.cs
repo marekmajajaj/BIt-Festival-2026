@@ -1,9 +1,18 @@
 using UnityEngine;
+using UnityEditor;
 using System.Collections.Generic;
 
 public interface IDamageable
 {
-    void TakeDamage(float amount, int[] resourceCounts);
+    void TakeDamage(float[] amount);
+
+    void Knockback(float force, Vector2 source);
+
+    void Attract(float force, Vector2 source);
+    void AttractExit();
+
+    void Slowness(float loss);
+    void SlownessExit();
 }
 
 public abstract class SpellData : ScriptableObject
@@ -26,10 +35,10 @@ public abstract class SpellData : ScriptableObject
     public List<SpellElement> elements;
 
     [Header("Cost")]
-    public float costWater = 0;
-    public float costFire = 0;
-    public float costEarth = 0;
-    public float costLightning = 0;
+    public int costWater = 0;
+    public int costFire = 0;
+    public int costEarth = 0;
+    public int costLightning = 0;
 
     [Header("Damage")]
     public float damageWater = 0;
@@ -40,7 +49,11 @@ public abstract class SpellData : ScriptableObject
     [Header("Atributes")]
     public float maxDuration = 5;
     public SpellDamageType damageType = SpellDamageType.SingleHit;
+    public float knockback = 0;
     public bool attractEnemies = false;
+    public float attractForce = 1;
+    public bool applySlowness = false;
+    public float slownessMultiplier = 0.1f;
 
     [Header("Hitbox")]
     public SpellHitboxType hitboxType;

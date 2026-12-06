@@ -25,7 +25,9 @@ public class SpellCaster : MonoBehaviour
     [SerializeField] private int[] stock = { 20, 20, 20, 20 };
 
     [Header("Projectile")]
-    [SerializeField] private SpellProjectilePersonal projectilePrefab;
+    [SerializeField] private SpellProjectilePersonal projectilePersonalPrefab;
+    [SerializeField] private SpellProjectileLocal projectileLocalPrefab;
+    //[SerializeField] private SpellProjectileSpecial projectileSpecialPrefab;
     //[SerializeField] private float spawnDistance = 0.7f;
 
     [Header("Mouse")]
@@ -64,15 +66,18 @@ public class SpellCaster : MonoBehaviour
 
     // Do podpięcia UI
     public IReadOnlyList<SpellElement> Selected => selected;
-    public event Action OnSelectionChanged;
-    public event Action<int[]> OnSpellCast; // przekazuje ilość każdego zasobu w czarze
+    //public event Action OnSelectionChanged;
+    //public event Action<int[]> OnSpellCast; // przekazuje ilość każdego zasobu w czarze
 
     private void Awake()
     {
         if (spellDatabase != null)
             spellDatabase.GenerateTree();
         else
+        {
             Debug.LogError("SpellCaster: nie przypisano Spell Database!");
+            Debug.Break();
+        }
 
         ownCollider = GetComponent<Collider2D>();
         if (cam == null) cam = Camera.main;
@@ -146,7 +151,7 @@ public class SpellCaster : MonoBehaviour
 
         selected.Add(type);
         PlaySelectSound((int)type);
-        OnSelectionChanged?.Invoke();
+        //OnSelectionChanged?.Invoke();
         return true;
     }
 
@@ -164,14 +169,14 @@ public class SpellCaster : MonoBehaviour
     {
         if (selected.Count == 0) return;
         selected.RemoveAt(selected.Count - 1);
-        OnSelectionChanged?.Invoke();
+        //OnSelectionChanged?.Invoke();
     }
 
     public void ClearSelection()
     {
         if (selected.Count == 0) return;
         selected.Clear();
-        OnSelectionChanged?.Invoke();
+        //OnSelectionChanged?.Invoke();
     }
 
     private int CountSelected(SpellElement type)
@@ -196,7 +201,7 @@ public class SpellCaster : MonoBehaviour
             return false;
 
         // Najpierw sprawdź, czy taki czar istnieje – zła kombinacja nie zabiera zasobów
-        SpellData spellData = spellDatabase != null ? spellDatabase.FindSpell(selected.ToArray()) : null;
+        SpellData spellData = (spellDatabase != null) ? spellDatabase.FindSpell(selected.ToArray()) : null;
         if (spellData == null)
         {
             Debug.Log($"Zły czar: {string.Join(", ", selected)}");
@@ -206,19 +211,32 @@ public class SpellCaster : MonoBehaviour
         if (!Cast(spellData))
             return false;
 
-        // Policz ile jest każdego zasobu, np. {0, 2, 1, 0} = 2x Fire + 1x Earth
+        /*
         int[] counts = new int[ResourceTypeCount];
         foreach (var r in selected)
             counts[(int)r]++;
+        */
 
+        /*
         if (useStock)
             for (int i = 0; i < ResourceTypeCount; i++)
                 stock[i] -= counts[i];
+        */
+
+        if (useStock)
+        {
+            stock[(int)SpellElement.Water] -= spellData.costWater;
+            stock[(int)SpellElement.Fire] -= spellData.costFire;
+            stock[(int)SpellElement.Earth] -= spellData.costEarth;
+            stock[(int)SpellElement.Lightning] -= spellData.costLightning;
+        }
 
         selected.Clear();
         nextCastTime = Time.time + cooldown;
+        /*
         OnSelectionChanged?.Invoke();
         OnSpellCast?.Invoke(counts);
+        */
         return true;
     }
 
@@ -232,15 +250,17 @@ public class SpellCaster : MonoBehaviour
         {
             case SpellType.Personal:
             {
-                if (projectilePrefab == null)
+                if (projectilePersonalPrefab == null)
                 {
                     Debug.Log("Czar rzucony: " + spellData.spellName + " (brak prefaba pocisku)");
                     return true;
                 }
 
                 var personal = (SpellDataPersonal)spellData;
-                Vector2 spawnPos = origin + dir * personal.offset;
-                SpellProjectilePersonal proj = Instantiate(projectilePrefab, spawnPos, Quaternion.identity);
+                Vector3 spawnPos = origin + dir * personal.offset;
+                spawnPos.z = 1f;
+
+                SpellProjectilePersonal proj = Instantiate(projectilePersonalPrefab, spawnPos, Quaternion.identity);
                 proj.Init(dir, personal, ownCollider);
                 return true;
             }
@@ -252,9 +272,11 @@ public class SpellCaster : MonoBehaviour
                 // Odległość do KURSORA (nie długość kierunku, która zawsze wynosi 1)
                 float distance = Vector2.Distance(origin, AimPoint);
                 float clamped = Mathf.Clamp(distance, local.rangeMin, local.rangeMax);
-                Vector2 spawnPos = origin + dir * clamped;
+                Vector3 spawnPos = origin + dir * clamped;
+                spawnPos.z = 1f;
 
-                // TODO: tu stwórz efekt czaru Local w punkcie spawnPos
+                SpellProjectileLocal proj = Instantiate(projectileLocalPrefab, spawnPos, Quaternion.identity);
+                proj.Init(dir, local, ownCollider);
                 Debug.Log($"Czar Local: {local.spellName} w punkcie {spawnPos} (brak obsługi – do zrobienia)");
                 return true;
             }
@@ -268,7 +290,7 @@ public class SpellCaster : MonoBehaviour
                     return true;
                 }
 
-                Vector2 spawnPos = origin + dir;
+                Vector3 spawnPos = origin + dir;
                 Instantiate(special.entityPrefab, spawnPos, Quaternion.identity);
                 return true;
             }

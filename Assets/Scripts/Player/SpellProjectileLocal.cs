@@ -1,0 +1,43 @@
+using UnityEngine;
+
+// Prefab: SpriteRenderer + Collider2D (Is Trigger = ON) + Rigidbody2D + ten skrypt
+//[RequireComponent(typeof(Rigidbody2D))]
+public class SpellProjectileLocal : SpellProjectile
+{
+    private SpellDataLocal local;
+
+    public void Init(Vector2 direction, SpellDataLocal spellDataLocal, Collider2D ownerCollider)
+    {
+        float angle;
+
+        spellData = spellDataLocal;
+        owner = ownerCollider;
+
+        // Więcej zasobów = mocniejszy i większy czar
+        // TODO: Rozdzielić na typy
+        ///damage = spellData.damageEarth + spellData.damageFire + spellData.damageLightning + spellData.damageWater;
+        // transform.localScale = Vector3.one;
+
+        // Obrót w stronę lotu
+        angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0, 0, angle);
+
+        // Sprite from spell data
+        spriteRenderer.sprite = spellData.sprite;
+        spriteObject.transform.localScale = Vector3.one * spellData.spriteScale;
+        if(spellData.spriteKeepHorizontal == true)
+        {
+            spriteObject.transform.rotation = Quaternion.Euler(0, 0, 0);
+            spriteRenderer.flipX = Mathf.Abs(angle) > 90f;
+        }
+        else
+        {
+            spriteObject.transform.localRotation = Quaternion.Euler(0, 0, 0);
+            spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
+        }
+
+        CreateCollider(spellData.hitboxType, spellData.hitboxStartSizeX, spellData.hitboxStartSizeY);
+
+        Destroy(gameObject, spellData.maxDuration);
+    }
+}
