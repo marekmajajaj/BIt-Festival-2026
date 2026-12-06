@@ -52,7 +52,14 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private float groupSizeIncreasePerRound = 0.3f;
     [Tooltip("Jak bardzo rozrzuceni są przeciwnicy w jednej grupie (promień)")]
     [SerializeField] private float groupSpread = 1f;
-    [Tooltip("Odsunięcie miejsca spawnu od krawędzi prostokąta do środka")]
+
+    [Header("Miejsca spawnu")]
+    [Tooltip("Puste obiekty w miejscach spawnu. Każda grupa losuje jedno z nich. " +
+             "Jeśli lista jest pusta – losowe miejsce na obwodzie prostokąta z FlowField.")]
+    [SerializeField] private Transform[] spawnPoints;
+    [Tooltip("Nie spawnuj dwóch grup z rzędu w tym samym miejscu (gdy jest więcej niż 1 punkt)")]
+    [SerializeField] private bool avoidSamePointTwice = true;
+    [Tooltip("Odsunięcie miejsca spawnu od krawędzi prostokąta do środka (tylko gdy lista punktów jest pusta)")]
     [SerializeField] private float spawnInset = 0.5f;
 
     [Header("Szansa na trudnego przeciwnika (0 = nigdy, 1 = zawsze)")]
@@ -96,6 +103,7 @@ public class EnemySpawner : MonoBehaviour
 
     private readonly List<Enemy> alive = new List<Enemy>();
     private float stateEndTime;
+    private int lastSpawnPointIndex = -1;
 
     public int AliveCount
     {
@@ -249,11 +257,14 @@ public class EnemySpawner : MonoBehaviour
         ShowSpawnArrow(center);
     }
 
-    // Losowy punkt na obwodzie prostokąta, z którego da się dojść do kryształu
+    // Miejsce spawnu grupy: jeden z ustawionych punktów albo losowo na obwodzie prostokąta
     private bool TryGetSpawnPoint(out Vector2 point)
     {
         point = Vector2.zero;
         if (flowField == null || !flowField.IsBuilt) return false;
+
+        if (TryPickSpawnPoint(out point))
+            return true;
 
         for (int attempt = 0; attempt < 30; attempt++)
         {
@@ -265,6 +276,32 @@ public class EnemySpawner : MonoBehaviour
         Debug.LogWarning("EnemySpawner: nie znaleziono miejsca spawnu z drogą do kryształu. " +
                          "Sprawdź, czy las nie zamyka całej mapy i czy prostokąt (Outer Margin w FlowField) nie leży w lesie.");
         return false;
+    }
+
+    // Losuje jeden z ręcznie ustawionych punktów. Zwraca false, gdy lista jest pusta.
+    private bool TryPickSpawnPoint(out Vector2 point)
+    {
+        point = Vector2.zero;
+        if (spawnPoints == null) return false;
+
+        var candidates = new List<int>();
+        for (int i = 0; i < spawnPoints.Length; i++)
+            if (spawnPoints[i] != null) candidates.Add(i);
+
+        if (candidates.Count == 0) return false;
+
+        if (avoidSamePointTwice && candidates.Count > 1)
+            candidates.Remove(lastSpawnPointIndex);
+
+        int index = candidates[Random.Range(0, candidates.Count)];
+        lastSpawnPointIndex = index;
+        point = spawnPoints[index].position;
+
+        if (!flowField.IsReachable(point))
+            Debug.LogWarning($"EnemySpawner: z punktu \"{spawnPoints[index].name}\" nie ma drogi do kryształu " +
+                             "(stoi w lesie, na przeszkodzie albo poza prostokątem FlowField).", spawnPoints[index]);
+
+        return true;
     }
 
     private Vector2 GetGroupMemberPosition(Vector2 center)
@@ -347,6 +384,21 @@ public class EnemySpawner : MonoBehaviour
         }
 
         Debug.Log($"Łączny czas rund (bez przerw): {totalTime:0}s");
+    }
+
+    // Podgląd punktów spawnu w edytorze (czerwone kółka = obszar, w którym pojawia się grupa)
+    private void OnDrawGizmos()
+    {
+        if (spawnPoints == null) return;
+
+        Gizmos.color = Color.red;
+        foreach (Transform p in spawnPoints)
+        {
+            if (p == null) continue;
+            Gizmos.DrawWireSphere(p.position, Mathf.Max(0.2f, groupSpread));
+            Gizmos.DrawLine(p.position + Vector3.left * 0.3f, p.position + Vector3.right * 0.3f);
+            Gizmos.DrawLine(p.position + Vector3.down * 0.3f, p.position + Vector3.up * 0.3f);
+        }
     }
 
     private void OnGUI()

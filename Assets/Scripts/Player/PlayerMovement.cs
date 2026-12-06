@@ -19,10 +19,24 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Włączone: każdy nowy ruch gra dźwięk od początku. Wyłączone: dźwięk wznawia się tam, gdzie się zatrzymał.")]
     [SerializeField] private bool restartSoundOnMove = false;
 
+    [Header("Animacja")]
+    [Tooltip("Jeśli puste – weźmie Animator z tego obiektu lub dziecka")]
+    [SerializeField] private Animator animator;
+    [Tooltip("Nazwa parametru Bool w Animatorze")]
+    [SerializeField] private string movingParameter = "IsMoving";
+    [Tooltip("Jeśli puste – weźmie SpriteRenderer z tego obiektu lub dziecka")]
+    [SerializeField] private SpriteRenderer spriteRenderer;
+    [Tooltip("Odwracaj postać w lewo/prawo zgodnie z kierunkiem ruchu")]
+    [SerializeField] private bool flipWithMovement = true;
+    [Tooltip("Zaznacz, jeśli na obrazku postać patrzy w prawo. Odznacz, jeśli w lewo.")]
+    [SerializeField] private bool spriteFacesRight = true;
+
     private Rigidbody2D rb;
     private Vector2 input;
     private AudioSource walkSource;
     private bool walkPaused;
+    private int movingHash;
+    private bool hasMovingParameter;
 
     // Ostatni kierunek ruchu – w tę stronę lecą czary
     public Vector2 FacingDirection { get; private set; } = Vector2.down;
@@ -45,6 +59,38 @@ public class PlayerMovement : MonoBehaviour
         walkSource.playOnAwake = false;
         walkSource.spatialBlend = 0f; // dźwięk 2D
         walkSource.volume = walkingVolume;
+
+        // Animacja
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        movingHash = Animator.StringToHash(movingParameter);
+        if (animator != null)
+        {
+            foreach (var p in animator.parameters)
+            {
+                if (p.nameHash == movingHash && p.type == AnimatorControllerParameterType.Bool)
+                    hasMovingParameter = true;
+            }
+
+            if (!hasMovingParameter)
+                Debug.LogWarning($"PlayerMovement: Animator nie ma parametru Bool \"{movingParameter}\".");
+        }
+    }
+
+    private void UpdateAnimation()
+    {
+        bool moving = input != Vector2.zero;
+
+        if (animator != null && hasMovingParameter)
+            animator.SetBool(movingHash, moving);
+
+        // Odwracanie tylko przy ruchu w bok – przy ruchu w górę/dół zostaje ostatni kierunek
+        if (flipWithMovement && spriteRenderer != null && input.x != 0f)
+        {
+            bool goingLeft = input.x < 0f;
+            spriteRenderer.flipX = spriteFacesRight ? goingLeft : !goingLeft;
+        }
     }
 
     private void Update()
@@ -73,6 +119,7 @@ public class PlayerMovement : MonoBehaviour
             FacingDirection = input;
 
         UpdateWalkingSound();
+        UpdateAnimation();
     }
 
     private void UpdateWalkingSound()

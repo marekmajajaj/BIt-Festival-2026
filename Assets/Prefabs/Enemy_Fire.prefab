@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5201068811045312670}
   - component: {fileID: 8939224428656771088}
   - component: {fileID: 6546684630954729937}
+  - component: {fileID: 2233244205461093461}
   m_Layer: 0
   m_Name: Enemy_Fire
   m_TagString: Untagged
@@ -172,9 +173,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   element: 0
   resourceReward: 1
-  tintByElement: 1
+  tintByElement: 0
   maxHealth: 10
   moveSpeed: 1.5
   attackDamage: 5
   attackCooldown: 1
   attackRange: 0.2
+  separationRadius: 0.8
+  separationWeight: 1.2
+  lineOfSightCheckInterval: 0.25
+--- !u!95 &2233244205461093461
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6833455129543645651}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c9cbaccee1f0a8b429849af9053d7dd1, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

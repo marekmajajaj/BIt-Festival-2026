@@ -30,7 +30,25 @@ public class Enemy : MonoBehaviour, IDamageable
     [Tooltip("Co ile sekund sprawdzać, czy do kryształu jest prosta, wolna droga")]
     [SerializeField] private float lineOfSightCheckInterval = 0.25f;
 
+    [Header("Animacja (opcjonalnie)")]
+    [Tooltip("Jeśli puste – weźmie Animator z tego obiektu lub dziecka")]
+    [SerializeField] private Animator animator;
+    [Tooltip("Parametr Bool: true = chodzi, false = stoi (Idle)")]
+    [SerializeField] private string movingParameter = "IsMoving";
+    [Tooltip("Parametr Trigger wywoływany przy każdym ataku (zostaw, jeśli nie masz animacji ataku)")]
+    [SerializeField] private string attackTrigger = "Attack";
+    [Tooltip("Jeśli puste – weźmie SpriteRenderer z tego obiektu lub dziecka")]
+    [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private bool flipWithMovement = true;
+    [Tooltip("Zaznacz, jeśli na obrazku ork patrzy w prawo. Odznacz, jeśli w lewo.")]
+    [SerializeField] private bool spriteFacesRight = true;
+
     private static readonly Collider2D[] neighbours = new Collider2D[16];
+
+    private int movingHash;
+    private int attackHash;
+    private bool hasMovingParameter;
+    private bool hasAttackTrigger;
 
     private Rigidbody2D rb;
     private Collider2D myCollider;
@@ -67,11 +85,36 @@ public class Enemy : MonoBehaviour, IDamageable
         // Różne momenty sprawdzania drogi, żeby nie wszyscy liczyli w tej samej klatce
         nextLineOfSightCheck = UnityEngine.Random.Range(0f, lineOfSightCheckInterval);
 
-        if (tintByElement)
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        movingHash = Animator.StringToHash(movingParameter);
+        attackHash = Animator.StringToHash(attackTrigger);
+        if (animator != null)
         {
-            var sr = GetComponent<SpriteRenderer>();
-            if (sr != null) sr.color = ElementColor(element);
+            foreach (var p in animator.parameters)
+            {
+                if (p.nameHash == movingHash && p.type == AnimatorControllerParameterType.Bool) hasMovingParameter = true;
+                if (p.nameHash == attackHash && p.type == AnimatorControllerParameterType.Trigger) hasAttackTrigger = true;
+            }
         }
+
+        if (tintByElement && spriteRenderer != null)
+            spriteRenderer.color = ElementColor(element);
+    }
+
+    private void SetAnimMoving(bool moving)
+    {
+        if (animator != null && hasMovingParameter)
+            animator.SetBool(movingHash, moving);
+    }
+
+    // Odwróć sprite w stronę kierunku (tylko gdy wyraźny ruch w bok)
+    private void FaceDirection(float x)
+    {
+        if (!flipWithMovement || spriteRenderer == null || Mathf.Abs(x) < 0.05f) return;
+        bool goingLeft = x < 0f;
+        spriteRenderer.flipX = spriteFacesRight ? goingLeft : !goingLeft;
     }
 
     // Wywoływane przez spawner. Jeśli przeciwnik stoi na scenie od początku, znajdzie wszystko sam w Start().
@@ -102,6 +145,7 @@ public class Enemy : MonoBehaviour, IDamageable
         if (dead || target == null || target.IsDestroyed)
         {
             SetVelocity(Vector2.zero);
+            SetAnimMoving(false);
             return;
         }
 
@@ -113,11 +157,16 @@ public class Enemy : MonoBehaviour, IDamageable
         if (distance <= attackRange)
         {
             SetVelocity(Vector2.zero);
+            SetAnimMoving(false);
+            FaceDirection(target.transform.position.x - rb.position.x); // patrz na kryształ
 
             if (Time.time >= nextAttackTime)
             {
                 target.TakeDamage(attackDamage);
                 nextAttackTime = Time.time + attackCooldown;
+
+                if (animator != null && hasAttackTrigger)
+                    animator.SetTrigger(attackHash);
             }
             return;
         }
@@ -126,7 +175,10 @@ public class Enemy : MonoBehaviour, IDamageable
         if (move.sqrMagnitude < 0.0001f)
             move = GetPathDirection();
 
-        SetVelocity(move.normalized * moveSpeed);
+        Vector2 velocity = move.normalized * moveSpeed;
+        SetVelocity(velocity);
+        SetAnimMoving(true);
+        FaceDirection(velocity.x);
     }
 
     // Kierunek do kryształu: prosto, jeśli droga wolna, w przeciwnym razie wg FlowField
