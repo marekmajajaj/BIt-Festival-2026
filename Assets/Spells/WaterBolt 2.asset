@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: WaterBolt 2
   m_EditorClassIdentifier: Assembly-CSharp::SpellDataPersonal
   spellName: Small Water Bolt
-  elements: 00000000i
+  elements: 0000000000000000i
   costWater: 2
   costFire: 0
   costEarth: 0

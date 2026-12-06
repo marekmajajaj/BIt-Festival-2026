@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EarthBolt 3
   m_EditorClassIdentifier: Assembly-CSharp::SpellDataPersonal
   spellName: Small Earth Bolt
-  elements: 02000000i
+  elements: 020000000200000002000000i
   costWater: 0
   costFire: 0
   costEarth: 2

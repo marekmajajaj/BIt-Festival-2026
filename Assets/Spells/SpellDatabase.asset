@@ -14,16 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpellDatabase
   spells:
   - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: a0481b48e7cc4c841a2d3bcbacee5b74, type: 2}
   - {fileID: 11400000, guid: 9d36026c7ae290f40b0268e28ce32a68, type: 2}
   - {fileID: 11400000, guid: 067b6f20d10996e43897075d8f358231, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
-  - {fileID: 11400000, guid: 21adb3478dbfa8c4695d69fd7c0fff69, type: 2}
+  - {fileID: 11400000, guid: e9dfdaf74593ae84fa408375f2d15263, type: 2}
+  - {fileID: 11400000, guid: 7543caa74eee85947a4d3faa21e87d51, type: 2}
+  - {fileID: 11400000, guid: e03e7647fa209b340997aacf097bdaf9, type: 2}
+  - {fileID: 11400000, guid: d1492b8685fb5744f876d525a69854a7, type: 2}
+  - {fileID: 11400000, guid: 666076ea31590444d9a2500a5fb457eb, type: 2}
+  - {fileID: 11400000, guid: 081d6c63a4f20f84e86ee5e48156b0e4, type: 2}
+  - {fileID: 11400000, guid: 9ce5901e3b73ed64189c9b032135341b, type: 2}
+  - {fileID: 11400000, guid: d81f287ea45ca754cb19d5b92c2e5680, type: 2}
+  - {fileID: 11400000, guid: a0481b48e7cc4c841a2d3bcbacee5b74, type: 2}

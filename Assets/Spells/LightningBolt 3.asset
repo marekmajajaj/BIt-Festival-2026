@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LightningBolt 3
   m_EditorClassIdentifier: Assembly-CSharp::SpellDataPersonal
   spellName: Small Lightning Bolt
-  elements: 03000000i
+  elements: 030000000300000003000000i
   costWater: 0
   costFire: 0
   costEarth: 0
