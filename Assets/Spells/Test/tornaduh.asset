@@ -15,26 +15,30 @@ MonoBehaviour:
   spellName: Tornaduh
   elements: 0100000001000000i
   costWater: 0
-  costFire: 5
+  costFire: 0
   costEarth: 0
   costLightning: 0
   damageWater: 0
-  damageFire: 20
+  damageFire: 1
   damageEarth: 0
   damageLightning: 0
   maxDuration: 50
-  damageType: 0
+  damageType: 1
+  knockback: 0
   attractEnemies: 0
+  attractForce: 1
+  applySlowness: 1
+  slownessMultiplier: 0.1
   hitboxType: 0
-  hitboxStartSizeX: 1
-  hitboxStartSizeY: 1
+  hitboxStartSizeX: 2
+  hitboxStartSizeY: 2
   changeSizeOverTime: 0
   hitboxEndSizeX: 1
   hitboxEndSizeY: 1
   sprite: {fileID: 21300000, guid: 2bdd825861e771d488c58b0666665069, type: 3}
-  spriteScale: 2
+  spriteScale: 1
   spriteKeepHorizontal: 1
-  velocity: 0.1
+  velocity: 3
   drag: 0
   range: 10
   offset: -1
