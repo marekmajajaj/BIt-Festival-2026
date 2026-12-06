@@ -364,7 +364,7 @@ public class Enemy : MonoBehaviour, IDamageable
 
         // +3 zamiast -1: w C# (-1) % 4 daje -1, więc Water (0) nie miałby słabości
         int strongIndex = (e + 3) % 4;   // żywioł zadający zwiększone obrażenia
-        int immuneIndex = (e + 1) % 4;   // żywioł, który nie zadaje obrażeń
+        int neutralIndex = (e + 2) % 4;   // żywioł, który zadaje bazowe obrazenia
 
         for (int i = 0; i < 4 && i < amount.Length; i++)
         {
@@ -372,7 +372,7 @@ public class Enemy : MonoBehaviour, IDamageable
             {
                 damageTaken += amount[i] * strongElementModifier;
             }
-            else if (i != immuneIndex)       // Neutral elements
+            else if (i == neutralIndex)       // Neutral elements
             {
                 damageTaken += amount[i];
             }
