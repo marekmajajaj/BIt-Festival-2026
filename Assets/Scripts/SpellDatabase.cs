@@ -4,10 +4,10 @@ using System.Collections.Generic;
 
 public enum SpellElement
 {
-    Water,
-    Fire,
-    Earth,
-    Lightning
+    Water = 0,
+    Fire = 1,
+    Earth = 2,
+    Lightning = 3
 }
 
 public enum SpellType

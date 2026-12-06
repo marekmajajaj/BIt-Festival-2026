@@ -42,13 +42,13 @@ public class SpellProjectilePersonal : MonoBehaviour
         spriteObject.transform.localScale = Vector3.one * spellData.spriteScale;
         if(spellData.spriteKeepHorizontal == true)
         {
-            spriteObject.transform.rotation = Quaternion.Euler(0, 0, -angle);
-            spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
+            spriteObject.transform.rotation = Quaternion.Euler(0, 0, 0);
+            spriteRenderer.flipX = Mathf.Abs(angle) > 90f;
         }
         else
         {
-            spriteObject.transform.rotation = Quaternion.Euler(0, 0, 0);
-            spriteRenderer.flipX = Mathf.Abs(angle) > 90f;
+            spriteObject.transform.localRotation = Quaternion.Euler(0, 0, 0);
+            spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
         }
 
         var rb = GetComponent<Rigidbody2D>();

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEditor;
 using System.Collections.Generic;
 
 public interface IDamageable
@@ -26,10 +27,10 @@ public abstract class SpellData : ScriptableObject
     public List<SpellElement> elements;
 
     [Header("Cost")]
-    public float costWater = 0;
-    public float costFire = 0;
-    public float costEarth = 0;
-    public float costLightning = 0;
+    public int costWater = 0;
+    public int costFire = 0;
+    public int costEarth = 0;
+    public int costLightning = 0;
 
     [Header("Damage")]
     public float damageWater = 0;
