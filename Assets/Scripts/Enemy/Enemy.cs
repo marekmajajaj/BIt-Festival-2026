@@ -138,9 +138,6 @@ public class Enemy : MonoBehaviour, IDamageable
             attractForce = Mathf.MoveTowards(attractForce, 0f, Time.fixedDeltaTime * 2f);
         }
 
-        // Apply slow
-        float currentSpeed = moveSpeed * (1f - slowMultiplier);
-
         if (move.sqrMagnitude < 0.0001f)
             move = GetPathDirection();
 
@@ -263,13 +260,12 @@ public class Enemy : MonoBehaviour, IDamageable
     {
         if (dead || player == null) return;
 
-        // speedLoss: 0 = no slow, 1 = completely stopped
-        slowMultiplier = Mathf.Clamp01(speedLoss);
+        slowMultiplier = speedLoss;
     }
 
     public void SlownessExit()
     {
-        slowMultiplier = 0f;
+        slowMultiplier = 1f;
     }
 
     private void Die()

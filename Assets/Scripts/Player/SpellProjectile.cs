@@ -15,6 +15,25 @@ public abstract class SpellProjectile : MonoBehaviour
 
     private HashSet<IDamageable> affectedTargets = new HashSet<IDamageable>();
 
+    protected void CheckInitialOverlaps()
+    {
+        Collider2D projectileCollider = GetComponent<Collider2D>();
+
+        if (projectileCollider == null) return;
+
+        Collider2D[] results = new Collider2D[64];
+
+        int count = projectileCollider.Overlap(ContactFilter2D.noFilter, results);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (results[i] != null)
+            {
+                OnTriggerEnter2D(results[i]);
+            }
+        }
+    }
+
     protected void CreateCollider(SpellData.SpellHitboxType type, float sizeX, float sizeY)
     {
         // Create Rigidbody2D if it doesn't already exist

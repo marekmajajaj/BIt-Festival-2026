@@ -25,10 +25,10 @@ MonoBehaviour:
   maxDuration: 5
   damageType: 1
   knockback: 0
-  attractEnemies: 1
-  attractForce: 100
-  applySlowness: 0
-  slownessMultiplier: 0.1
+  attractEnemies: 0
+  attractForce: 10000
+  applySlowness: 1
+  slownessMultiplier: 0.8
   hitboxType: 1
   hitboxStartSizeX: 10
   hitboxStartSizeY: 10
