@@ -2,6 +2,9 @@ using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
 
+
+
+
 public interface IDamageable
 {
     void TakeDamage(float[] amount);
@@ -25,6 +28,9 @@ public abstract class SpellData : ScriptableObject
 
     protected SpellType spellType;
 
+[Header("UI")]
+[Tooltip("Grafika czaru w księdze i w okienku odkrycia")]
+public Sprite icon;
     [Header("Basic Info")]
     public string spellName = "Spell Name";
 

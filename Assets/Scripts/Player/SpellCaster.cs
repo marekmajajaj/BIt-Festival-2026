@@ -43,14 +43,15 @@ public class SpellCaster : MonoBehaviour
 
     [Header("Spells")]
     [SerializeField] private SpellDatabase spellDatabase;
+    [Tooltip("Zaznacz, jeśli nieodkrytych czarów (SpellBook) ma się nie dać rzucić, nawet znając kombinację")]
+    [SerializeField] private bool onlyDiscoveredSpells = false;
+    [Tooltip("Jeśli puste – znajdzie się samo")]
+    [SerializeField] private SpellBook spellBook;
     [Header("Dźwięki wyboru zasobów (klawisze 1-4)")]
     [Tooltip("Element 0 = klawisz 1, element 1 = klawisz 2 itd.")]
     [SerializeField] private AudioClip[] resourceSelectSounds = new AudioClip[ResourceTypeCount];
     [Range(0f, 1f)]
     [SerializeField] private float selectVolume = 0.8f;
-
-    [Header("Debug")]
-    [SerializeField] private bool showDebugGui = true;
 
     private readonly List<SpellElement> selected = new List<SpellElement>();
     private Collider2D ownCollider;
@@ -208,6 +209,32 @@ public class SpellCaster : MonoBehaviour
             return false;
         }
 
+        // Czar jeszcze nieodkryty (tylko gdy włączona opcja Only Discovered Spells)
+        if (onlyDiscoveredSpells)
+        {
+            if (spellBook == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                spellBook = FindFirstObjectByType<SpellBook>();
+#else
+                spellBook = FindObjectOfType<SpellBook>();
+#endif
+            }
+
+            if (spellBook != null && !spellBook.IsDiscovered(spellData))
+            {
+                Debug.Log($"Czar \"{spellData.spellName}\" nie został jeszcze odkryty.");
+                return false;
+            }
+        }
+
+        // Za mało zasobów na koszt czaru – nie rzucaj (inaczej zapas zszedłby poniżej zera)
+        if (useStock && !HasEnoughStock(spellData))
+        {
+            Debug.Log($"Za mało zasobów na czar \"{spellData.spellName}\".");
+            return false;
+        }
+
         if (!Cast(spellData))
             return false;
 
@@ -225,10 +252,10 @@ public class SpellCaster : MonoBehaviour
 
         if (useStock)
         {
-            stock[(int)SpellElement.Water] -= spellData.costWater;
-            stock[(int)SpellElement.Fire] -= spellData.costFire;
-            stock[(int)SpellElement.Earth] -= spellData.costEarth;
-            stock[(int)SpellElement.Lightning] -= spellData.costLightning;
+            stock[(int)SpellElement.Water] -= GetCost(spellData, SpellElement.Water);
+            stock[(int)SpellElement.Fire] -= GetCost(spellData, SpellElement.Fire);
+            stock[(int)SpellElement.Earth] -= GetCost(spellData, SpellElement.Earth);
+            stock[(int)SpellElement.Lightning] -= GetCost(spellData, SpellElement.Lightning);
         }
 
         selected.Clear();
@@ -237,6 +264,28 @@ public class SpellCaster : MonoBehaviour
         OnSelectionChanged?.Invoke();
         // OnSpellCast?.Invoke(counts);
         
+        return true;
+    }
+
+    // Koszt czaru w danym żywiole jako liczba całkowita.
+    // Mathf.RoundToInt działa niezależnie od tego, czy pola cost* w SpellData są float czy int.
+    private static int GetCost(SpellData spell, SpellElement element)
+    {
+        switch (element)
+        {
+            case SpellElement.Water:     return Mathf.RoundToInt(spell.costWater);
+            case SpellElement.Fire:      return Mathf.RoundToInt(spell.costFire);
+            case SpellElement.Earth:     return Mathf.RoundToInt(spell.costEarth);
+            case SpellElement.Lightning: return Mathf.RoundToInt(spell.costLightning);
+            default:                     return 0;
+        }
+    }
+
+    private bool HasEnoughStock(SpellData spell)
+    {
+        for (int i = 0; i < ResourceTypeCount; i++)
+            if (stock[i] < GetCost(spell, (SpellElement)i))
+                return false;
         return true;
     }
 
@@ -267,6 +316,12 @@ public class SpellCaster : MonoBehaviour
 
             case SpellType.Local:
             {
+                if (projectileLocalPrefab == null)
+                {
+                    Debug.Log("Czar rzucony: " + spellData.spellName + " (brak prefaba czaru Local)");
+                    return true;
+                }
+
                 var local = (SpellDataLocal)spellData;
 
                 // Odległość do KURSORA (nie długość kierunku, która zawsze wynosi 1)
@@ -277,7 +332,6 @@ public class SpellCaster : MonoBehaviour
 
                 SpellProjectileLocal proj = Instantiate(projectileLocalPrefab, spawnPos, Quaternion.identity);
                 proj.Init(dir, local, ownCollider);
-                Debug.Log($"Czar Local: {local.spellName} w punkcie {spawnPos} (brak obsługi – do zrobienia)");
                 return true;
             }
 
@@ -359,23 +413,5 @@ public class SpellCaster : MonoBehaviour
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(origin, 0.1f);
         Gizmos.DrawWireSphere(origin, arrowDistance);
-    }
-
-    // ---------- Podgląd na ekranie do testów ----------
-
-    private void OnGUI()
-    {
-        if (!showDebugGui) return;
-
-        string sel = selected.Count == 0 ? "(nic)" : string.Join(", ", selected);
-        GUI.Label(new Rect(10, 10, 600, 20), $"Wybrane ({selected.Count}/{maxResourcesPerSpell}): {sel}");
-
-        if (useStock)
-        {
-            string s = "";
-            for (int i = 0; i < ResourceTypeCount; i++)
-                s += $"[{i + 1}] {(SpellElement)i}: {stock[i]}   ";
-            GUI.Label(new Rect(10, 30, 600, 20), s);
-        }
     }
 }

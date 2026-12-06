@@ -8,7 +8,6 @@ public class Crystal : MonoBehaviour
     [SerializeField] private float maxHealth = 100f;
     [Tooltip("Zatrzymaj grę (Time.timeScale = 0), gdy kryształ zostanie zniszczony")]
     [SerializeField] private bool pauseOnDestroy = true;
-    [SerializeField] private bool showDebugGui = true;
 
     public float Health { get; private set; }
     public float MaxHealth => maxHealth;
@@ -47,12 +46,5 @@ public class Crystal : MonoBehaviour
         if (IsDestroyed) return;
         Health = Mathf.Min(maxHealth, Health + amount);
         OnHealthChanged?.Invoke(Health, maxHealth);
-    }
-
-    private void OnGUI()
-    {
-        if (!showDebugGui) return;
-        string text = IsDestroyed ? "KRYSZTAŁ ZNISZCZONY – KONIEC GRY" : $"Kryształ: {Health:0}/{maxHealth:0}";
-        GUI.Label(new Rect(10, 50, 400, 20), text);
     }
 }
