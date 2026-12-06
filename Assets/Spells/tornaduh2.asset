@@ -26,12 +26,12 @@ MonoBehaviour:
   damageType: 1
   knockback: 0
   attractEnemies: 1
-  attractForce: 1
+  attractForce: 100
   applySlowness: 0
   slownessMultiplier: 0.1
   hitboxType: 1
-  hitboxStartSizeX: 1
-  hitboxStartSizeY: 1
+  hitboxStartSizeX: 10
+  hitboxStartSizeY: 10
   changeSizeOverTime: 0
   hitboxEndSizeX: 1
   hitboxEndSizeY: 1

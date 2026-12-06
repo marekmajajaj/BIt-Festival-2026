@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Prefab: SpriteRenderer + Collider2D (Is Trigger = ON) + Rigidbody2D + ten skrypt
-[RequireComponent(typeof(Rigidbody2D))]
+//[RequireComponent(typeof(Rigidbody2D))]
 public class SpellProjectilePersonal : SpellProjectile
 {
     private SpellDataPersonal personal;
@@ -32,9 +32,9 @@ public class SpellProjectilePersonal : SpellProjectile
             spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
         }
 
-        var rb = GetComponent<Rigidbody2D>();
-        rb.bodyType = RigidbodyType2D.Dynamic;
-        rb.gravityScale = 0f;
+        CreateCollider(spellData.hitboxType, spellData.hitboxStartSizeX, spellData.hitboxStartSizeY);
+
+
 #if UNITY_6000_0_OR_NEWER
         rb.linearVelocity = direction.normalized * personal.velocity;
 #else

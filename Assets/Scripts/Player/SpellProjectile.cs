@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // Prefab: SpriteRenderer + Collider2D (Is Trigger = ON) + Rigidbody2D + ten skrypt
-[RequireComponent(typeof(Rigidbody2D))]
+//[RequireComponent(typeof(Rigidbody2D))]
 public abstract class SpellProjectile : MonoBehaviour
 {
     protected SpellData spellData;
@@ -11,7 +11,42 @@ public abstract class SpellProjectile : MonoBehaviour
     protected GameObject spriteObject;
     protected SpriteRenderer spriteRenderer;
 
+    protected Rigidbody2D rb;
+
     private HashSet<IDamageable> affectedTargets = new HashSet<IDamageable>();
+
+    protected void CreateCollider(SpellData.SpellHitboxType type, float sizeX, float sizeY)
+    {
+        // Create Rigidbody2D if it doesn't already exist
+        rb = GetComponent<Rigidbody2D>();
+
+        if (rb == null)
+            rb = gameObject.AddComponent<Rigidbody2D>();
+
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.gravityScale = 0f;
+        //rb.freezeRotation = true;
+
+        // Create the appropriate collider
+        switch (type)
+        {
+            case SpellData.SpellHitboxType.Circle:
+                {
+                    CircleCollider2D circle = gameObject.AddComponent<CircleCollider2D>();
+                    circle.radius = sizeX;
+                    circle.isTrigger = true;
+                    break;
+                }
+
+            case SpellData.SpellHitboxType.Box:
+                {
+                    BoxCollider2D box = gameObject.AddComponent<BoxCollider2D>();
+                    box.size = new Vector2(sizeX, sizeY);
+                    box.isTrigger = true;
+                    break;
+                }
+        }
+    }
 
     protected void Awake()
     {
