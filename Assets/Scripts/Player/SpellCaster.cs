@@ -66,7 +66,7 @@ public class SpellCaster : MonoBehaviour
 
     // Do podpięcia UI
     public IReadOnlyList<SpellElement> Selected => selected;
-    //public event Action OnSelectionChanged;
+    public event Action OnSelectionChanged;
     //public event Action<int[]> OnSpellCast; // przekazuje ilość każdego zasobu w czarze
 
     private void Awake()
@@ -151,7 +151,7 @@ public class SpellCaster : MonoBehaviour
 
         selected.Add(type);
         PlaySelectSound((int)type);
-        //OnSelectionChanged?.Invoke();
+        OnSelectionChanged?.Invoke();
         return true;
     }
 
@@ -169,14 +169,14 @@ public class SpellCaster : MonoBehaviour
     {
         if (selected.Count == 0) return;
         selected.RemoveAt(selected.Count - 1);
-        //OnSelectionChanged?.Invoke();
+        OnSelectionChanged?.Invoke();
     }
 
     public void ClearSelection()
     {
         if (selected.Count == 0) return;
         selected.Clear();
-        //OnSelectionChanged?.Invoke();
+        OnSelectionChanged?.Invoke();
     }
 
     private int CountSelected(SpellElement type)
@@ -233,10 +233,10 @@ public class SpellCaster : MonoBehaviour
 
         selected.Clear();
         nextCastTime = Time.time + cooldown;
-        /*
+        
         OnSelectionChanged?.Invoke();
-        OnSpellCast?.Invoke(counts);
-        */
+        // OnSpellCast?.Invoke(counts);
+        
         return true;
     }
 
