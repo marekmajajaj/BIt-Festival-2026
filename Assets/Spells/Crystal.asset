@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c965e8a239f121a408c5e1ea96495ebf, type: 3}
+  m_Name: Crystal
+  m_EditorClassIdentifier: Assembly-CSharp::SpellDataLocal
+  spellName: Crystal
+  elements: 0200000003000000i
+  costWater: 0
+  costFire: 1
+  costEarth: 0
+  costLightning: 1
+  damageWater: 0
+  damageFire: 5
+  damageEarth: 0
+  damageLightning: 5
+  maxDuration: 100
+  damageType: 0
+  knockback: 1
+  attractEnemies: 1
+  attractForce: 10
+  applySlowness: 0
+  slownessMultiplier: 0.1
+  hitboxType: 1
+  hitboxStartSizeX: 0.2
+  hitboxStartSizeY: 0.2
+  changeSizeOverTime: 0
+  hitboxEndSizeX: 1
+  hitboxEndSizeY: 1
+  sprite: {fileID: -2689702117182040571, guid: 5342fbfd9bcafbf42913dd1a86b69732, type: 3}
+  animatedSprite: {fileID: 9100000, guid: d85ba70343b2b02458e26324d23ccfe8, type: 2}
+  spriteScale: 1
+  spriteRotate: 0
+  spriteKeepHorizontal: 1
+  rangeMin: 0
+  rangeMax: 10
