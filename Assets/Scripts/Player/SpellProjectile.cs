@@ -67,6 +67,23 @@ public abstract class SpellProjectile : MonoBehaviour
         }
     }
 
+    protected void CreateSprite(float angle)
+    {
+        // Sprite from spell data
+        spriteRenderer.sprite = spellData.sprite;
+        spriteObject.transform.localScale = Vector3.one * spellData.spriteScale;
+        if (spellData.spriteKeepHorizontal == true)
+        {
+            spriteObject.transform.rotation = Quaternion.Euler(0, 0, spellData.spriteRotate);
+            spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
+        }
+        else
+        {
+            spriteObject.transform.localRotation = Quaternion.Euler(0, 0, spellData.spriteRotate);
+            spriteRenderer.flipX = Mathf.Abs(angle) > 90f;
+        }
+    }
+
     protected void Awake()
     {
         spriteObject = new GameObject("Sprite");

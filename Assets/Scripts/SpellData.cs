@@ -67,6 +67,7 @@ public abstract class SpellData : ScriptableObject
     [Header("Image")]
     public Sprite sprite;
     public float spriteScale = 1;
+    public float spriteRotate = 0;
     public bool spriteKeepHorizontal = false;
 
     public SpellType GetSpellType() { return spellType; }

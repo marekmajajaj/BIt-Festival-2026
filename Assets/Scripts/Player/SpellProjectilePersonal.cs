@@ -18,19 +18,7 @@ public class SpellProjectilePersonal : SpellProjectile
         angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0, 0, angle);
 
-        // Sprite from spell data
-        spriteRenderer.sprite = spellData.sprite;
-        spriteObject.transform.localScale = Vector3.one * spellData.spriteScale;
-        if(spellData.spriteKeepHorizontal == true)
-        {
-            spriteObject.transform.rotation = Quaternion.Euler(0, 0, 0);
-            spriteRenderer.flipX = Mathf.Abs(angle) > 90f;
-        }
-        else
-        {
-            spriteObject.transform.localRotation = Quaternion.Euler(0, 0, 0);
-            spriteRenderer.flipY = Mathf.Abs(angle) > 90f;
-        }
+        CreateSprite(angle);
 
         CreateCollider(spellData.hitboxType, spellData.hitboxStartSizeX, spellData.hitboxStartSizeY);
 
