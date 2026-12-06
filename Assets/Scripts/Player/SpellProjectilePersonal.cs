@@ -2,36 +2,17 @@ using UnityEngine;
 
 // Prefab: SpriteRenderer + Collider2D (Is Trigger = ON) + Rigidbody2D + ten skrypt
 [RequireComponent(typeof(Rigidbody2D))]
-public class SpellProjectilePersonal : MonoBehaviour
+public class SpellProjectilePersonal : SpellProjectile
 {
-    private SpellDataPersonal spellData;
-    private Collider2D owner;
-
-    private GameObject spriteObject;
-    private SpriteRenderer spriteRenderer;
-
-    private float damage;
-    private int[] tmp = { 0, 0, 0, 0 };
-
-    private void Awake()
-    {
-        spriteObject = new GameObject("Sprite");
-        spriteObject.transform.SetParent(transform, false);
-
-        spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-    }
+    private SpellDataPersonal personal;
 
     public void Init(Vector2 direction, SpellDataPersonal spellDataPersonal, Collider2D ownerCollider)
     {
         float angle;
 
         spellData = spellDataPersonal;
+        personal = spellDataPersonal;
         owner = ownerCollider;
-
-        // Więcej zasobów = mocniejszy i większy czar
-        // TODO: Rozdzielić na typy
-        damage = spellData.damageEarth + spellData.damageFire + spellData.damageLightning + spellData.damageWater;
-        // transform.localScale = Vector3.one;
 
         // Obrót w stronę lotu
         angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
@@ -55,7 +36,7 @@ public class SpellProjectilePersonal : MonoBehaviour
         rb.bodyType = RigidbodyType2D.Dynamic;
         rb.gravityScale = 0f;
 #if UNITY_6000_0_OR_NEWER
-        rb.linearVelocity = direction.normalized * spellData.velocity;
+        rb.linearVelocity = direction.normalized * personal.velocity;
 #else
         rb.velocity = direction.normalized * spellData.velocity;
 #endif
@@ -63,14 +44,4 @@ public class SpellProjectilePersonal : MonoBehaviour
         Destroy(gameObject, spellData.maxDuration);
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        if (other == owner || other.isTrigger) return; // nie trafiaj w rzucającego
-
-        var target = other.GetComponentInParent<IDamageable>();
-        if (target != null)
-            target.TakeDamage(damage, tmp);
-
-        Destroy(gameObject);
-    }
 }

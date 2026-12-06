@@ -13,6 +13,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private int resourceReward = 1;
     [Tooltip("Pokoloruj sprite wg żywiołu (wyłącz, jeśli masz osobne grafiki)")]
     [SerializeField] private bool tintByElement = true;
+    [SerializeField] private float strongElementModifier = 1.5f;
 
     [Header("Statystyki")]
     [SerializeField] private float maxHealth = 20f;
@@ -21,6 +22,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private float attackCooldown = 1f;
     [Tooltip("Odległość od krawędzi kryształu, z której przeciwnik atakuje")]
     [SerializeField] private float attackRange = 0.2f;
+    [SerializeField] private float knockbackDecay = 8f;
 
     [Header("Poruszanie w grupie")]
     [Tooltip("Promień, w którym przeciwnik odsuwa się od innych – dzięki temu po wyjściu ze ścieżki rozchodzą się w szereg")]
@@ -44,6 +46,11 @@ public class Enemy : MonoBehaviour, IDamageable
     private float nextLineOfSightCheck;
     private bool hasLineOfSight;
     private bool dead;
+
+    private Vector2 knockbackVelocity;
+    private Vector2 attractDirection;
+    private float attractForce;
+    private float slowMultiplier = 1f;
 
     public SpellElement Element => element;
     public float Health => health;
@@ -123,10 +130,29 @@ public class Enemy : MonoBehaviour, IDamageable
         }
 
         Vector2 move = GetPathDirection() + GetSeparation() * separationWeight;
+
+        // Apply attraction
+        if (attractForce > 0f)
+        {
+            move += attractDirection * attractForce;
+            attractForce = Mathf.MoveTowards(attractForce, 0f, Time.fixedDeltaTime * 2f);
+        }
+
+        // Apply slow
+        float currentSpeed = moveSpeed * (1f - slowMultiplier);
+
         if (move.sqrMagnitude < 0.0001f)
             move = GetPathDirection();
 
-        SetVelocity(move.normalized * moveSpeed);
+        // Apply Knockback
+        Vector2 currentKnockback = knockbackVelocity;
+        knockbackVelocity = Vector2.Lerp(
+            knockbackVelocity,
+            Vector2.zero,
+            knockbackDecay * Time.fixedDeltaTime
+        );
+
+        SetVelocity(move.normalized * moveSpeed * slowMultiplier + currentKnockback);
     }
 
     // Kierunek do kryształu: prosto, jeśli droga wolna, w przeciwnym razie wg FlowField
@@ -179,13 +205,71 @@ public class Enemy : MonoBehaviour, IDamageable
         return push;
     }
 
-    public void TakeDamage(float amount, int[] resourceCounts)
+    public void TakeDamage(float[] amount)
     {
         if (dead) return;
 
-        health -= amount;
+        float damageTaken = 0;
+
+        for(int i = 0; i < 4; i++)
+        {
+            if(i == ((int)element - 1)%4)   // Strong element
+            {
+                damageTaken += amount[i] * strongElementModifier;
+            }
+            else if (i != ((int)element + 1) % 4)   // Neutral elements
+            {
+                damageTaken += amount[i];
+            }
+        }
+
+        health -= damageTaken;
         if (health <= 0f)
             Die();
+    }
+
+    public void Knockback(float force, Vector2 source)
+    {
+        if (dead || player == null) return;
+
+        Vector2 direction = rb.position - source;
+
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        knockbackVelocity += direction.normalized * force;
+    }
+
+    public void Attract(float force, Vector2 source)
+    {
+        if (dead || player == null) return;
+
+        Vector2 direction = source - rb.position;
+
+        if (direction.sqrMagnitude < 0.0001f)
+            return;
+
+        attractDirection = direction.normalized;
+        attractForce = Mathf.Max(attractForce, force);
+    }
+
+    public void AttractExit()
+    {
+        attractForce = 0f;
+        attractDirection = Vector2.zero;
+    }
+
+    public void Slowness(float speedLoss)
+    {
+        if (dead || player == null) return;
+
+        // speedLoss: 0 = no slow, 1 = completely stopped
+        slowMultiplier = Mathf.Clamp01(speedLoss);
+    }
+
+    public void SlownessExit()
+    {
+        slowMultiplier = 0f;
     }
 
     private void Die()

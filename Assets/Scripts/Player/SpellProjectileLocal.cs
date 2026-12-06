@@ -2,24 +2,9 @@ using UnityEngine;
 
 // Prefab: SpriteRenderer + Collider2D (Is Trigger = ON) + Rigidbody2D + ten skrypt
 [RequireComponent(typeof(Rigidbody2D))]
-public class SpellProjectileLocal : MonoBehaviour
+public class SpellProjectileLocal : SpellProjectile
 {
-    private SpellDataLocal spellData;
-    private Collider2D owner;
-
-    private GameObject spriteObject;
-    private SpriteRenderer spriteRenderer;
-
-    private float damage;
-    private int[] tmp = { 0, 0, 0, 0 };
-
-    private void Awake()
-    {
-        spriteObject = new GameObject("Sprite");
-        spriteObject.transform.SetParent(transform, false);
-
-        spriteRenderer = spriteObject.AddComponent<SpriteRenderer>();
-    }
+    private SpellDataLocal local;
 
     public void Init(Vector2 direction, SpellDataLocal spellDataLocal, Collider2D ownerCollider)
     {
@@ -30,7 +15,7 @@ public class SpellProjectileLocal : MonoBehaviour
 
         // Więcej zasobów = mocniejszy i większy czar
         // TODO: Rozdzielić na typy
-        damage = spellData.damageEarth + spellData.damageFire + spellData.damageLightning + spellData.damageWater;
+        ///damage = spellData.damageEarth + spellData.damageFire + spellData.damageLightning + spellData.damageWater;
         // transform.localScale = Vector3.one;
 
         // Obrót w stronę lotu
@@ -56,16 +41,5 @@ public class SpellProjectileLocal : MonoBehaviour
         rb.gravityScale = 0f;
 
         Destroy(gameObject, spellData.maxDuration);
-    }
-
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        if (other == owner || other.isTrigger) return; // nie trafiaj w rzucającego
-
-        var target = other.GetComponentInParent<IDamageable>();
-        if (target != null)
-            target.TakeDamage(damage, tmp);
-
-        Destroy(gameObject);
     }
 }

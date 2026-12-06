@@ -19,12 +19,16 @@ MonoBehaviour:
   costEarth: 0
   costLightning: 1
   damageWater: 0
-  damageFire: 100
+  damageFire: 1
   damageEarth: 0
   damageLightning: 0
   maxDuration: 5
-  damageType: 2
+  damageType: 1
+  knockback: 0
   attractEnemies: 1
+  attractForce: 1
+  applySlowness: 0
+  slownessMultiplier: 0.1
   hitboxType: 1
   hitboxStartSizeX: 1
   hitboxStartSizeY: 1
@@ -36,4 +40,3 @@ MonoBehaviour:
   spriteKeepHorizontal: 0
   rangeMin: 0
   rangeMax: 10
-  slowness: 0

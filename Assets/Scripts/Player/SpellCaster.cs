@@ -252,7 +252,8 @@ public class SpellCaster : MonoBehaviour
                 }
 
                 var personal = (SpellDataPersonal)spellData;
-                Vector2 spawnPos = origin + dir * personal.offset;
+                Vector3 spawnPos = origin + dir * personal.offset;
+                spawnPos.z = 1f;
 
                 SpellProjectilePersonal proj = Instantiate(projectilePersonalPrefab, spawnPos, Quaternion.identity);
                 proj.Init(dir, personal, ownCollider);
@@ -266,7 +267,8 @@ public class SpellCaster : MonoBehaviour
                 // Odległość do KURSORA (nie długość kierunku, która zawsze wynosi 1)
                 float distance = Vector2.Distance(origin, AimPoint);
                 float clamped = Mathf.Clamp(distance, local.rangeMin, local.rangeMax);
-                Vector2 spawnPos = origin + dir * clamped;
+                Vector3 spawnPos = origin + dir * clamped;
+                spawnPos.z = 1f;
 
                 SpellProjectileLocal proj = Instantiate(projectileLocalPrefab, spawnPos, Quaternion.identity);
                 proj.Init(dir, local, ownCollider);
@@ -283,7 +285,7 @@ public class SpellCaster : MonoBehaviour
                     return true;
                 }
 
-                Vector2 spawnPos = origin + dir;
+                Vector3 spawnPos = origin + dir;
                 Instantiate(special.entityPrefab, spawnPos, Quaternion.identity);
                 return true;
             }

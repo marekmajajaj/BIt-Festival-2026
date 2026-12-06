@@ -4,7 +4,15 @@ using System.Collections.Generic;
 
 public interface IDamageable
 {
-    void TakeDamage(float amount, int[] resourceCounts);
+    void TakeDamage(float[] amount);
+
+    void Knockback(float force, Vector2 source);
+
+    void Attract(float force, Vector2 source);
+    void AttractExit();
+
+    void Slowness(float loss);
+    void SlownessExit();
 }
 
 public abstract class SpellData : ScriptableObject
@@ -41,7 +49,11 @@ public abstract class SpellData : ScriptableObject
     [Header("Atributes")]
     public float maxDuration = 5;
     public SpellDamageType damageType = SpellDamageType.SingleHit;
+    public float knockback = 0;
     public bool attractEnemies = false;
+    public float attractForce = 1;
+    public bool applySlowness = false;
+    public float slownessMultiplier = 0.1f;
 
     [Header("Hitbox")]
     public SpellHitboxType hitboxType;
