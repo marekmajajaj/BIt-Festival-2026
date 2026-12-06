@@ -72,6 +72,7 @@ public Sprite icon;
 
     [Header("Image")]
     public Sprite sprite;
+    public RuntimeAnimatorController animatedSprite;
     public float spriteScale = 1;
     public float spriteRotate = 0;
     public bool spriteKeepHorizontal = false;
