@@ -8,9 +8,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 21668303061122230, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.11
+      objectReference: {fileID: 0}
     - target: {fileID: 2492519509614011765, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_Name
       value: Enemy_Earth
+      objectReference: {fileID: 0}
+    - target: {fileID: 2492519509614011765, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
+      propertyPath: m_TagString
+      value: Enemy
       objectReference: {fileID: 0}
     - target: {fileID: 2780977760180624759, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: element
@@ -24,13 +32,17 @@ PrefabInstance:
       propertyPath: tintByElement
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3778400186808345656, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
+      propertyPath: m_Mass
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 6330315630838716009, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5.152355
+      value: -10.890982
       objectReference: {fileID: 0}
     - target: {fileID: 6330315630838716009, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.41690987
+      value: -2.797559
       objectReference: {fileID: 0}
     - target: {fileID: 6330315630838716009, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -64,6 +76,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6622500674715570483, guid: 39beebf6ce2912a4a82460204fee1ac2, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 610489902039669138, guid: adf006aa390b4af419d86a950d1fc17d, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

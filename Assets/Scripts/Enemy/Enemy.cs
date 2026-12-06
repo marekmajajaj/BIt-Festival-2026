@@ -23,12 +23,20 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private float attackRange = 0.2f;
 
     [Header("Poruszanie w grupie")]
-    [Tooltip("Promień, w którym przeciwnik odsuwa się od innych – dzięki temu po wyjściu ze ścieżki rozchodzą się w szereg")]
-    [SerializeField] private float separationRadius = 0.8f;
-    [Tooltip("Siła odsuwania się od innych. 0 = idą jeden za drugim.")]
-    [SerializeField] private float separationWeight = 1.2f;
+    [Tooltip("Promień, w którym przeciwnik reaguje na innych przeciwników")]
+    [SerializeField] private float separationRadius = 1.2f;
+    [Tooltip("Ogólna siła reakcji na innych (odsuwanie + wymijanie). 0 = idą jeden za drugim.")]
+    [SerializeField] private float separationWeight = 1.5f;
+    [Tooltip("Jak mocno wymija bokiem przeciwnika idącego przed nim (zamiast za nim hamować)")]
+    [SerializeField] private float sidestepWeight = 1.5f;
+    [Tooltip("Jak szeroko rozchodzą się w otwartym terenie (jednostki). 0 = wszyscy celują w środek kryształu.")]
+    [SerializeField] private float laneSpread = 3f;
+    [Tooltip("Od tej odległości od kryształu orkowie przestają trzymać swój tor i idą prosto na kryształ")]
+    [SerializeField] private float laneFadeDistance = 1.5f;
     [Tooltip("Co ile sekund sprawdzać, czy do kryształu jest prosta, wolna droga")]
     [SerializeField] private float lineOfSightCheckInterval = 0.25f;
+    [Tooltip("Po ilu sekundach bez postępu przeciwnik uznaje, że utknął, i przestaje iść na skróty")]
+    [SerializeField] private float stuckTime = 0.4f;
 
     [Header("Animacja (opcjonalnie)")]
     [Tooltip("Jeśli puste – weźmie Animator z tego obiektu lub dziecka")]
@@ -44,6 +52,12 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private bool spriteFacesRight = true;
 
     private static readonly Collider2D[] neighbours = new Collider2D[16];
+    private static bool radiusWarningShown;
+
+    private float bodyRadius;
+    private float laneOffset; // losowo od -1 do 1 – każdy ork ma trochę inny tor
+    private float stuckTimer;
+    private float forceFlowFieldUntil;
 
     private int movingHash;
     private int attackHash;
@@ -82,8 +96,13 @@ public class Enemy : MonoBehaviour, IDamageable
         neighbourFilter = new ContactFilter2D();
         neighbourFilter.useTriggers = false;
 
+        // Promień ciała przeciwnika (połowa większego wymiaru collidera)
+        Vector3 extents = myCollider.bounds.extents;
+        bodyRadius = Mathf.Max(extents.x, extents.y);
+
         // Różne momenty sprawdzania drogi, żeby nie wszyscy liczyli w tej samej klatce
         nextLineOfSightCheck = UnityEngine.Random.Range(0f, lineOfSightCheckInterval);
+        laneOffset = UnityEngine.Random.Range(-1f, 1f);
 
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -138,6 +157,20 @@ public class Enemy : MonoBehaviour, IDamageable
         if (target == null) Init(FindAny<Crystal>(), player, flowField);
         if (player == null) player = FindAny<SpellCaster>();
         if (flowField == null) flowField = FindAny<FlowField>();
+
+        if (flowField == null)
+        {
+            if (!radiusWarningShown)
+                Debug.LogWarning("Enemy: brak FlowField na scenie – przeciwnicy idą prosto i nie omijają przeszkód.");
+            radiusWarningShown = true;
+        }
+        else if (bodyRadius > flowField.AgentRadius + 0.05f && !radiusWarningShown)
+        {
+            Debug.LogWarning($"Enemy: collider przeciwnika \"{name}\" ma promień ok. {bodyRadius:0.00}, " +
+                             $"a Agent Radius w FlowField to {flowField.AgentRadius:0.00}. " +
+                             $"Ustaw Agent Radius na co najmniej {bodyRadius:0.00}, inaczej przeciwnicy będą zahaczać o ściany.");
+            radiusWarningShown = true;
+        }
     }
 
     private void FixedUpdate()
@@ -171,9 +204,12 @@ public class Enemy : MonoBehaviour, IDamageable
             return;
         }
 
-        Vector2 move = GetPathDirection() + GetSeparation() * separationWeight;
+        Vector2 pathDir = GetPathDirection();
+        Vector2 move = pathDir + GetSeparation(pathDir) * separationWeight;
         if (move.sqrMagnitude < 0.0001f)
-            move = GetPathDirection();
+            move = pathDir;
+
+        UpdateStuckCheck();
 
         Vector2 velocity = move.normalized * moveSpeed;
         SetVelocity(velocity);
@@ -193,19 +229,39 @@ public class Enemy : MonoBehaviour, IDamageable
 
         if (Time.time >= nextLineOfSightCheck)
         {
-            hasLineOfSight = flowField.HasClearPath(pos, crystalPos);
+            // Sprawdzamy prostą drogę z prawdziwym rozmiarem przeciwnika (+ mały zapas)
+            hasLineOfSight = flowField.HasClearPath(pos, crystalPos, bodyRadius + 0.05f);
             nextLineOfSightCheck = Time.time + lineOfSightCheckInterval;
         }
 
-        if (hasLineOfSight)
-            return straight;
+        // Utknął – przez chwilę tylko po wyliczonej ścieżce, bez skrótów
+        if (hasLineOfSight && Time.time >= forceFlowFieldUntil)
+            return GetLaneDirection(pos, crystalPos, straight);
 
         Vector2 dir = flowField.GetDirection(pos);
         return dir != Vector2.zero ? dir : straight;
     }
 
-    // Odsuwanie się od innych przeciwników – rozchodzą się na boki zamiast iść gęsiego
-    private Vector2 GetSeparation()
+    // W otwartym terenie każdy ork celuje w swój punkt obok kryształu (własny "tor"),
+    // dzięki czemu nadchodzą szerokim frontem. Blisko kryształu przesunięcie znika.
+    private Vector2 GetLaneDirection(Vector2 pos, Vector2 crystalPos, Vector2 straight)
+    {
+        if (laneSpread <= 0f) return straight;
+
+        Vector2 toCrystal = crystalPos - pos;
+        float d = toCrystal.magnitude;
+        if (d < 0.01f) return straight;
+
+        Vector2 side = new Vector2(-toCrystal.y, toCrystal.x) / d;
+        float fade = Mathf.Clamp01((d - laneFadeDistance) / 4f);
+        Vector2 aim = crystalPos + side * (laneOffset * laneSpread * fade);
+
+        Vector2 dir = aim - pos;
+        return dir.sqrMagnitude > 0.0001f ? dir.normalized : straight;
+    }
+
+    // Odsuwanie się od innych przeciwników + wymijanie bokiem tych, którzy idą z przodu
+    private Vector2 GetSeparation(Vector2 moveDir)
     {
         if (separationRadius <= 0f || separationWeight <= 0f)
             return Vector2.zero;
@@ -225,10 +281,51 @@ public class Enemy : MonoBehaviour, IDamageable
             if (d < 0.0001f)
                 away = UnityEngine.Random.insideUnitCircle; // stoją w tym samym miejscu – rozsuń losowo
 
-            push += away.normalized * (1f - Mathf.Clamp01(d / separationRadius));
+            float closeness = 1f - Mathf.Clamp01(d / separationRadius);
+            push += away.normalized * closeness;
+
+            // Ktoś jest przed nami – zamiast hamować, wyminij go bokiem
+            if (sidestepWeight > 0f && moveDir != Vector2.zero)
+            {
+                Vector2 toOther = -away.normalized;
+                float ahead = Vector2.Dot(toOther, moveDir);
+
+                if (ahead > 0.3f)
+                {
+                    Vector2 side = new Vector2(-moveDir.y, moveDir.x);
+                    float sideDot = Vector2.Dot(side, toOther);
+
+                    // Idź na stronę przeciwną do sąsiada; gdy stoi dokładnie przed nami – na stronę swojego "toru"
+                    float sign;
+                    if (Mathf.Abs(sideDot) < 0.05f)
+                        sign = laneOffset >= 0f ? 1f : -1f;
+                    else
+                        sign = sideDot > 0f ? -1f : 1f;
+
+                    push += side * (sign * ahead * closeness * sidestepWeight);
+                }
+            }
         }
 
         return push;
+    }
+
+    // Jeśli przeciwnik chce iść, a prawie stoi (np. przyciśnięty do ściany) – uznaj, że utknął
+    private void UpdateStuckCheck()
+    {
+        if (GetVelocity().magnitude < moveSpeed * 0.25f)
+        {
+            stuckTimer += Time.fixedDeltaTime;
+            if (stuckTimer >= stuckTime)
+            {
+                forceFlowFieldUntil = Time.time + 2f;
+                stuckTimer = 0f;
+            }
+        }
+        else
+        {
+            stuckTimer = 0f;
+        }
     }
 
     public void TakeDamage(float amount, int[] resourceCounts)
@@ -249,6 +346,15 @@ public class Enemy : MonoBehaviour, IDamageable
 
         OnDied?.Invoke(this);
         Destroy(gameObject);
+    }
+
+    private Vector2 GetVelocity()
+    {
+#if UNITY_6000_0_OR_NEWER
+        return rb.linearVelocity;
+#else
+        return rb.velocity;
+#endif
     }
 
     private void SetVelocity(Vector2 v)

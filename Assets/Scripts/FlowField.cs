@@ -153,6 +153,21 @@ public class FlowField : MonoBehaviour
         }
 
         IsBuilt = true;
+
+        // Diagnostyka – od razu widać, czy przeszkody zostały wykryte
+        int blocked = 0;
+        int unreachable = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (!walkable[i]) blocked++;
+            else if (dist[i] >= Unreached) unreachable++;
+        }
+
+        Debug.Log($"FlowField: siatka {width}x{height}, zablokowane komórki: {blocked}, bez drogi do kryształu: {unreachable}.");
+
+        if (blocked == 0)
+            Debug.LogWarning("FlowField: NIE wykryto żadnych przeszkód! Sprawdź, czy ściany/las mają warstwę z 'Obstacle Layers' " +
+                             "i czy ich collidery NIE są triggerami.");
     }
 
     private void SeedTargetCells(MinHeap heap)
@@ -268,11 +283,17 @@ public class FlowField : MonoBehaviour
     // Czy przeciwnik zmieści się na prostej drodze z "from" do "to" (bez przeszkód)
     public bool HasClearPath(Vector2 from, Vector2 to)
     {
+        return HasClearPath(from, to, agentRadius);
+    }
+
+    // To samo, ale dla konkretnego promienia (prawdziwy rozmiar przeciwnika)
+    public bool HasClearPath(Vector2 from, Vector2 to, float radius)
+    {
         Vector2 delta = to - from;
         float length = delta.magnitude;
         if (length < 0.001f) return true;
 
-        int hits = Physics2D.CircleCast(from, agentRadius, delta / length, obstacleFilter, castBuffer, length);
+        int hits = Physics2D.CircleCast(from, Mathf.Max(radius, agentRadius), delta / length, obstacleFilter, castBuffer, length);
         return hits == 0;
     }
 

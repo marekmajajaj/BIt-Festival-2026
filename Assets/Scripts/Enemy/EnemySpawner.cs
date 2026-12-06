@@ -101,6 +101,13 @@ public class EnemySpawner : MonoBehaviour
     public event Action<int> OnRoundEnded;    // numer rundy
     public event Action OnVictory;
 
+    // Pasek postępu rundy
+    public int RoundEnemiesTotal { get; private set; }
+    public int RoundEnemiesKilled { get; private set; }
+    // 0 = nikt nie zabity, 1 = zabity ostatni ork rundy
+    public float RoundProgress => RoundEnemiesTotal > 0 ? Mathf.Clamp01((float)RoundEnemiesKilled / RoundEnemiesTotal) : 0f;
+    public event Action<float> OnRoundProgressChanged;
+
     private readonly List<Enemy> alive = new List<Enemy>();
     private float stateEndTime;
     private int lastSpawnPointIndex = -1;
@@ -195,13 +202,41 @@ public class EnemySpawner : MonoBehaviour
             Debug.Log($"Runda {CurrentRound}: {duration:0}s, grupa co {interval:0.0}s po {sizeMin}-{sizeMax}, " +
                       $"szansa na trudnego {hardChance * 100f:0}%");
 
-            // Spawnowanie grup przez cały czas rundy
-            while (Time.time < stateEndTime)
+            // Plan rundy z góry – dzięki temu wiadomo, ilu orków jest w całej rundzie (pasek postępu)
+            int groupCount = Mathf.Max(1, Mathf.CeilToInt(duration / interval));
+            var groupSizes = new List<int>(groupCount);
+            int plannedTotal = 0;
+            for (int g = 0; g < groupCount; g++)
             {
-                SpawnGroup(Random.Range(sizeMin, sizeMax + 1), hardChance);
-                float wait = Mathf.Min(interval, stateEndTime - Time.time);
-                yield return new WaitForSeconds(wait);
+                int size = Random.Range(sizeMin, sizeMax + 1);
+                groupSizes.Add(size);
+                plannedTotal += size;
             }
+
+            RoundEnemiesTotal = plannedTotal;
+            RoundEnemiesKilled = 0;
+            OnRoundProgressChanged?.Invoke(RoundProgress);
+
+            // Spawnowanie zaplanowanych grup w równych odstępach
+            for (int g = 0; g < groupCount; g++)
+            {
+                int spawned = SpawnGroup(groupSizes[g], hardChance);
+
+                // Coś się nie zespawnowało (brak miejsca/prefaba) – nie licz tego do paska
+                if (spawned < groupSizes[g])
+                {
+                    RoundEnemiesTotal -= groupSizes[g] - spawned;
+                    OnRoundProgressChanged?.Invoke(RoundProgress);
+                }
+
+                if (g < groupCount - 1)
+                    yield return new WaitForSeconds(interval);
+            }
+
+            // Dokończ czas rundy (licznik na ekranie)
+            float remaining = stateEndTime - Time.time;
+            if (remaining > 0f)
+                yield return new WaitForSeconds(remaining);
 
             bool isLastRound = totalRounds > 0 && CurrentRound >= totalRounds;
 
@@ -246,15 +281,21 @@ public class EnemySpawner : MonoBehaviour
 
     // ---------- Spawn ----------
 
-    private void SpawnGroup(int size, float hardChance)
+    // Zwraca, ilu przeciwników faktycznie się pojawiło
+    private int SpawnGroup(int size, float hardChance)
     {
         if (!TryGetSpawnPoint(out Vector2 center))
-            return;
+            return 0;
 
+        int spawned = 0;
         for (int i = 0; i < size; i++)
-            SpawnEnemy(GetGroupMemberPosition(center), hardChance);
+            if (SpawnEnemy(GetGroupMemberPosition(center), hardChance))
+                spawned++;
 
-        ShowSpawnArrow(center);
+        if (spawned > 0)
+            ShowSpawnArrow(center);
+
+        return spawned;
     }
 
     // Miejsce spawnu grupy: jeden z ustawionych punktów albo losowo na obwodzie prostokąta
@@ -315,7 +356,7 @@ public class EnemySpawner : MonoBehaviour
         return center;
     }
 
-    private void SpawnEnemy(Vector2 position, float hardChance)
+    private bool SpawnEnemy(Vector2 position, float hardChance)
     {
         bool hard = Random.value < hardChance;
 
@@ -328,7 +369,7 @@ public class EnemySpawner : MonoBehaviour
         if (prefab == null)
         {
             Debug.LogWarning("EnemySpawner: brak prefabów przeciwników!");
-            return;
+            return false;
         }
 
         Enemy enemy = Instantiate(prefab, position, Quaternion.identity);
@@ -336,8 +377,21 @@ public class EnemySpawner : MonoBehaviour
         enemy.Init(crystal, player, flowField);
         alive.Add(enemy);
 
+        // Zabójstwo liczy się do rundy, w której ork się pojawił
+        int round = CurrentRound;
+        enemy.OnDied += _ => HandleEnemyKilled(round);
+
         SpawnedThisRound++;
         if (hard) HardSpawnedThisRound++;
+        return true;
+    }
+
+    private void HandleEnemyKilled(int round)
+    {
+        if (round != CurrentRound) return;
+
+        RoundEnemiesKilled++;
+        OnRoundProgressChanged?.Invoke(RoundProgress);
     }
 
     private void ShowSpawnArrow(Vector2 position)
@@ -414,11 +468,11 @@ public class EnemySpawner : MonoBehaviour
                 text = $"Pierwsza runda za {TimeLeft:0}s";
                 break;
             case State.RoundActive:
-                text = $"Runda {rounds} – zostało {TimeLeft:0}s | przeciwnicy: {AliveCount} " +
-                       $"(trudni w tej rundzie: {HardSpawnedThisRound}/{SpawnedThisRound})";
+                text = $"Runda {rounds} – zostało {TimeLeft:0}s | zabici: {RoundEnemiesKilled}/{RoundEnemiesTotal} | " +
+                       $"żywi: {AliveCount} (trudni w tej rundzie: {HardSpawnedThisRound}/{SpawnedThisRound})";
                 break;
             case State.ClearingRound:
-                text = $"Runda {rounds} – zabij pozostałych: {AliveCount}";
+                text = $"Runda {rounds} – zabij pozostałych: {AliveCount} | zabici: {RoundEnemiesKilled}/{RoundEnemiesTotal}";
                 break;
             case State.Break:
                 text = $"Przerwa – runda {CurrentRound + 1} za {TimeLeft:0}s";

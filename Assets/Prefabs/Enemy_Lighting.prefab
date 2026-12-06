@@ -8,13 +8,17 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3924824139654703896, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -6552245044592993360, guid: fd2e12f54259770419b910d1332043ff, type: 3}
     - target: {fileID: 4200120136347511874, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5.6640778
+      value: -5.0572615
       objectReference: {fileID: 0}
     - target: {fileID: 4200120136347511874, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.1674364
+      value: -3.155945
       objectReference: {fileID: 0}
     - target: {fileID: 4200120136347511874, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
       propertyPath: m_LocalPosition.z
@@ -52,9 +56,29 @@ PrefabInstance:
       propertyPath: element
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 5406601099519469404, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: separationRadius
+      value: 1.2
+      objectReference: {fileID: 0}
     - target: {fileID: 5694567316584259422, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
       propertyPath: m_Name
       value: Enemy_Lighting
+      objectReference: {fileID: 0}
+    - target: {fileID: 6485057532308020755, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: m_Mass
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6485057532308020755, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: m_Interpolate
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6485057532308020755, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: m_CollisionDetection
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7916453693503571613, guid: 7320c348075b5b94586f23347fec42c9, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.11
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 7571369274076982306, guid: 7320c348075b5b94586f23347fec42c9, type: 3}

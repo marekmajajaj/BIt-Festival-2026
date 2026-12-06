@@ -14,9 +14,9 @@ GameObject:
   - component: {fileID: 8939224428656771088}
   - component: {fileID: 6546684630954729937}
   - component: {fileID: 2233244205461093461}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Enemy_Fire
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -85,7 +85,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 0a968537cdcb023419f442ad582d6012, type: 3}
+  m_Sprite: {fileID: 2943903333300962614, guid: 7129d9045a3c5654aa07d3a493ec6fc3, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -108,7 +108,7 @@ Rigidbody2D:
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
-  m_Mass: 1
+  m_Mass: 5
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_GravityScale: 1
@@ -119,9 +119,9 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
   m_Constraints: 0
 --- !u!58 &8939224428656771088
 CircleCollider2D:
@@ -157,7 +157,7 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.21133333}
+  m_Offset: {x: 0, y: -0.11}
   m_Radius: 0.5
 --- !u!114 &6546684630954729937
 MonoBehaviour:
@@ -175,13 +175,23 @@ MonoBehaviour:
   resourceReward: 1
   tintByElement: 0
   maxHealth: 10
-  moveSpeed: 1.5
+  moveSpeed: 1.15
   attackDamage: 5
   attackCooldown: 1
   attackRange: 0.2
-  separationRadius: 0.8
-  separationWeight: 1.2
+  separationRadius: 1.2
+  separationWeight: 1.5
+  sidestepWeight: 1.5
+  laneSpread: 3
+  laneFadeDistance: 1.5
   lineOfSightCheckInterval: 0.25
+  stuckTime: 0.4
+  animator: {fileID: 0}
+  movingParameter: IsMoving
+  attackTrigger: Attack
+  spriteRenderer: {fileID: 0}
+  flipWithMovement: 1
+  spriteFacesRight: 1
 --- !u!95 &2233244205461093461
 Animator:
   serializedVersion: 7

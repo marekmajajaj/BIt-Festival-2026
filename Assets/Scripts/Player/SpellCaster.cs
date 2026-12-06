@@ -36,6 +36,8 @@ public class SpellCaster : MonoBehaviour
     [Tooltip("Rotation offset if the arrow sprite does not point to the right by default (e.g. points upward = -90)")]
     [SerializeField] private float arrowAngleOffset = 0f;
     [SerializeField] private Camera cam;
+    [Tooltip("Przesunięcie punktu celowania względem pozycji gracza – ustaw tak, żeby żółte kółko (widoczne w Scene) było na środku postaci. Od tego punktu krąży strzałka i wylatują czary.")]
+    [SerializeField] private Vector2 aimOriginOffset = Vector2.zero;
 
     [Header("Spells")]
     [SerializeField] private SpellDatabase spellDatabase;
@@ -57,6 +59,8 @@ public class SpellCaster : MonoBehaviour
     public Vector2 AimDirection { get; private set; } = Vector2.right;
     // Pozycja kursora w świecie gry (potrzebna dla czarów Local)
     public Vector2 AimPoint { get; private set; }
+    // Środek postaci, z którego się celuje i rzuca czary
+    public Vector2 AimOrigin => (Vector2)transform.position + aimOriginOffset;
 
     // Do podpięcia UI
     public IReadOnlyList<SpellElement> Selected => selected;
@@ -110,13 +114,14 @@ public class SpellCaster : MonoBehaviour
         Vector2 mouseWorld = cam.ScreenToWorldPoint(mouseScreen);
         AimPoint = mouseWorld;
 
-        Vector2 toMouse = mouseWorld - (Vector2)transform.position;
+        Vector2 origin = AimOrigin;
+        Vector2 toMouse = mouseWorld - origin;
         if (toMouse.sqrMagnitude > 0.0001f)
             AimDirection = toMouse.normalized;
 
         if (aimArrow != null)
         {
-            aimArrow.position = (Vector2)transform.position + AimDirection * arrowDistance;
+            aimArrow.position = origin + AimDirection * arrowDistance;
             float angle = Mathf.Atan2(AimDirection.y, AimDirection.x) * Mathf.Rad2Deg;
             aimArrow.rotation = Quaternion.Euler(0, 0, angle + arrowAngleOffset);
         }
@@ -220,7 +225,7 @@ public class SpellCaster : MonoBehaviour
     // Zwraca true, jeśli czar został rzucony (wtedy zabieramy zasoby)
     private bool Cast(SpellData spellData)
     {
-        Vector2 origin = transform.position;
+        Vector2 origin = AimOrigin;
         Vector2 dir = AimDirection; // zawsze znormalizowany
 
         switch (spellData.GetSpellType())
@@ -324,6 +329,15 @@ public class SpellCaster : MonoBehaviour
 
     private static Vector3 GetMouseScreenPosition() => Input.mousePosition;
 #endif
+
+    // Żółte kółko w Scene = punkt celowania (zaznacz gracza, żeby zobaczyć)
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 origin = AimOrigin;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(origin, 0.1f);
+        Gizmos.DrawWireSphere(origin, arrowDistance);
+    }
 
     // ---------- Podgląd na ekranie do testów ----------
 

@@ -5,6 +5,8 @@ TagManager:
   serializedVersion: 3
   tags:
   - Obstacles
+  - Enemy
+  - PlayerBoundry
   layers:
   - Default
   - TransparentFX
@@ -12,8 +14,8 @@ TagManager:
   - Obstacles
   - Water
   - UI
-  - 
-  - 
+  - PlayerBoundry
+  - Enemy
   - 
   - 
   - 
