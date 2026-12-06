@@ -1023,7 +1023,8 @@ MonoBehaviour:
   cooldown: 0.3
   useStock: 1
   stock: 14000000140000001400000014000000i
-  projectilePrefab: {fileID: 1069068190729661278, guid: 7424de562a4035748b3d844a8daadab1, type: 3}
+  projectilePersonalPrefab: {fileID: 1069068190729661278, guid: 7424de562a4035748b3d844a8daadab1, type: 3}
+  projectileLocalPrefab: {fileID: 3135232798867289170, guid: 8d4f1673d5e25fa41ab67c98e3340e7b, type: 3}
   aimArrow: {fileID: 946718242}
   arrowDistance: 0.8
   arrowAngleOffset: 0
@@ -5136,7 +5137,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a153603fe7f0b549a92876f8c4db971, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlowField
-  mapBounds: {fileID: 876947301}
+  mapBounds: {fileID: 0}
   outerMargin: 4
   manualMapMin: {x: -30, y: -20}
   manualMapMax: {x: 30, y: 20}

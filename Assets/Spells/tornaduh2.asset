@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c965e8a239f121a408c5e1ea96495ebf, type: 3}
+  m_Name: tornaduh2
+  m_EditorClassIdentifier: Assembly-CSharp::SpellDataLocal
+  spellName: tornaduh 2
+  elements: 0000000001000000010000000100000003000000i
+  costWater: 1
+  costFire: 5
+  costEarth: 0
+  costLightning: 1
+  damageWater: 0
+  damageFire: 1
+  damageEarth: 0
+  damageLightning: 0
+  maxDuration: 5
+  damageType: 1
+  knockback: 0
+  attractEnemies: 0
+  attractForce: 10000
+  applySlowness: 1
+  slownessMultiplier: 0.8
+  hitboxType: 1
+  hitboxStartSizeX: 10
+  hitboxStartSizeY: 10
+  changeSizeOverTime: 0
+  hitboxEndSizeX: 1
+  hitboxEndSizeY: 1
+  sprite: {fileID: 21300000, guid: 2bdd825861e771d488c58b0666665069, type: 3}
+  spriteScale: 5
+  spriteKeepHorizontal: 0
+  rangeMin: 0
+  rangeMax: 10
